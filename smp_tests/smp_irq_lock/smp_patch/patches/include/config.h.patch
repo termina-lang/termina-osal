@@ -1,0 +1,20 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -14,6 +14,8 @@
+ 
+ #define system_entry__mutex_id 0
+ 
++#define shared_counter__irq_lock_id 0U
++
+ #define adder_a_task__task_id 0
+ #define adder_b_task__task_id 1
+ #define checker_task__task_id 2
+@@ -39,6 +41,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 1
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 1U
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 6
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

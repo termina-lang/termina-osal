@@ -1,0 +1,42 @@
+// Test helpers, implemented in C by smp_tests/common/test_support.c.
+//
+// Each test links this file into its Termina sources (src/lib/test.fin), and
+// links test_support.c into its smp_modded folder, where the generated
+// Makefile compiles it with the rest of the application. termina.yaml has no
+// "extern" section on purpose: the C is built as a plain source, outside the
+// extern checks of the OSAL, which would refuse printk.
+
+// Kinds of entity, for test_expect_core
+constexpr TEST_KIND_TASK : u32 = 0;
+constexpr TEST_KIND_IRQ : u32 = 1;
+constexpr TEST_KIND_TIMER : u32 = 2;
+
+// Index of the processor running the caller
+extern function test_core() -> u32;
+
+// Prints PASS <tag> once if the caller runs on the expected core, or
+// FAIL <tag> ... every time it does not
+extern function test_expect_core(kind : u32, expected : u32, tag : u32);
+
+// Prints PASS <tag> once, or FAIL <tag> ... every time the condition is false
+extern function test_check(ok : bool, tag : u32);
+
+// Prints LOG <tag> <value>
+extern function test_log(tag : u32, value : u32);
+
+// Prints DONE <id> once
+extern function test_done(id : u32);
+
+// Forces the interrupt line on every processor; only the processors on which
+// the line is unmasked take it
+extern function test_raise_irq(irq : u32);
+
+// Busy loop, to widen the windows in which the cores race
+extern function test_spin(loops : u32);
+
+// Returns its argument, hidden from the value prover of the transpiler
+extern function test_opaque(value : usize) -> usize;
+
+// Marks the start of the exception handling: any later test_log from another
+// core prints FAIL 999
+extern function test_except_mark();

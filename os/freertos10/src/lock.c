@@ -5,10 +5,22 @@
 #include <FreeRTOS.h>
 #include "task.h"
 
+void termina__os__irq_lock__init(const termina__id_t lock_id,
+                                 termina__error_code_t * const status) {
 
-termina__lock_t termina__os__irq_lock(void) {
+    (void)lock_id;
+
+    *status = termina__error__none;
+
+}
+
+
+termina__lock_t termina__os__irq_lock(const termina__id_t lock_id) {
 
 	termina__lock_t lock = 0;
+
+    // A single processor: the critical section excludes everything
+    (void)lock_id;
 
     if (xPortIsInsideInterrupt()) {
 
@@ -26,8 +38,10 @@ termina__lock_t termina__os__irq_lock(void) {
 
 }
 
-void termina__os__irq_unlock(termina__lock_t irq_lock) {
+void termina__os__irq_unlock(const termina__id_t lock_id,
+                             const termina__lock_t irq_lock) {
 
+    (void)lock_id;
 
     if (xPortIsInsideInterrupt()) {
 

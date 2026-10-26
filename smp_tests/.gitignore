@@ -1,0 +1,5 @@
+# Build outputs and logs of the tests
+*/termina/build/bin/
+*/smp_patch/build/
+*/build.log
+*/run.log

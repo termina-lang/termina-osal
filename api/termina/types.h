@@ -31,6 +31,7 @@ typedef enum {
     termina__error__timer_init = 103,      /**< Creating or arming a periodic timer. */
     termina__error__interrupt_init = 104,  /**< Installing an interrupt. */
     termina__error__task_init = 105,       /**< Creating a task. */
+    termina__error__irq_lock_init = 106,   /**< Initializing an interrupt lock. */
 
     termina__error__invalid_id = 200,      /**< Identifier out of range. */
     termina__error__queue_full = 201,      /**< The queue is full. */
@@ -88,10 +89,16 @@ typedef struct {
 } termina__enum__resource_lock_type__mutex_params_t;
 
 typedef struct {
+    termina__id_t lock_id;
+} termina__enum__resource_lock_type__irq_params_t;
+
+typedef struct {
     
     termina__enum__resource_lock_type_t type;
 
     termina__enum__resource_lock_type__mutex_params_t mutex;
+
+    termina__enum__resource_lock_type__irq_params_t irq;
 
 } termina__resource_lock_type_t;
 

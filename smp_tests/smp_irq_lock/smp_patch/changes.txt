@@ -1,0 +1,91 @@
+smp_irq_lock: changes made by the patches
+==========================================
+
+patch.sh copies ../termina/build (the output of today's transpiler, created
+by ../tbuild.sh) to build/ and applies the patches below. They add what the
+transpiler must generate for the OSAL with interrupt locks identified by an
+id (plan step 3, "locks"):
+
+    patches/include/config.h.patch    changes 1 and 2
+    patches/main.c.patch              changes 3, 4 and 5
+
+The patches themselves show the exact lines (+ added, - removed).
+
+The application: shared_counter is used by two tasks and by the handler of
+irq 10, so Termina protects it with an irq lock. It is the only irq lock of
+the application, so it gets id 0. system_entry is only used by tasks, so it
+keeps its mutex and is not affected by this step.
+
+
+1. include/config.h: the number of irq locks
+--------------------------------------------
+
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 1U
+
+Added after TERMINA__APP_CONFIG__MUTEXES. The OSAL sizes its table of irq
+locks with it (shared/include/termina/shared/lock.h) and stops with an #error
+when it is missing, so the transpiler must emit it in every application, with
+0U when there is no irq lock.
+
+
+2. include/config.h: the id of each irq lock
+--------------------------------------------
+
+    #define shared_counter__irq_lock_id 0U
+
+Added after the mutex ids. One per resource protected by an irq lock, named
+<resource>__irq_lock_id, numbered from 0 like the other ids.
+
+
+3. main.c: new function termina__app__init_irq_locks
+----------------------------------------------------
+
+    static void termina__app__init_irq_locks(termina__error_code_t * const status) {
+
+        *status = termina__error__none;
+
+        termina__irq_lock__init(shared_counter__irq_lock_id, status);
+
+    }
+
+Added after termina__app__init_mutexes, with the same shape: one call to
+termina__irq_lock__init per irq lock, the next ones chained with
+"if (termina__error__none == *status) { ... }" as the mutexes are. Like
+termina__app__init_mutexes, it is only generated when the application has irq
+locks.
+
+
+4. main.c: termina__app__init calls it
+--------------------------------------
+
+    if (termina__error__none == *status) {
+
+        termina__app__init_irq_locks(status);
+
+    }
+
+Added right after the call to termina__app__init_mutexes and before
+termina__app__enable_protection. The locks must exist before the resources
+start using them (step 5) and before termina__app__init_emitters installs the
+timers and interrupts whose handlers take them.
+
+
+5. main.c: termina__app__enable_protection gives the resource its lock
+----------------------------------------------------------------------
+
+    shared_counter._lock_type.type = termina__resource_lock_type__irq;
+  + shared_counter._lock_type.irq.lock_id = shared_counter__irq_lock_id;
+
+One line after every irq lock type, so that termina__resource__lock and
+termina__resource__unlock know which lock to take.
+
+
+Not part of the transpiler output
+---------------------------------
+
+patch.sh also copies ../../common/test_support.c into build/: the C of the
+test helpers declared in common/test.fin. The generated Makefile compiles
+every .c in that folder, so nothing else is needed.
+
+The Makefile is not changed: ../run.sh passes PLATFORM and TERMINA_OSAL_DIR
+on the command line.

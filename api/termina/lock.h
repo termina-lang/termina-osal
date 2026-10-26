@@ -16,6 +16,16 @@
 typedef uint32_t termina__lock_t;
 
 /**
+ * \brief Initializes an interrupt lock.
+ *
+ * @param[in]  lock_id  the interrupt lock to initialize.
+ * @param[out] status   Success if the lock was initialized or an error otherwise.
+ */
+void termina__irq_lock__init(const termina__id_t lock_id,
+                             termina__error_code_t * const status);
+
+
+/**
  * \brief Locks a resource.
  * 
  * This function is used to lock a resource. The resource can be a mutex, a task
