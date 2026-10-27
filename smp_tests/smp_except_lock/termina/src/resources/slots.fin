@@ -1,0 +1,27 @@
+import lib.test;
+
+interface ISlots {
+
+    procedure touch(&mut self, slot : usize, spin : u32);
+
+};
+
+resource class CSlots provides ISlots {
+
+    values : [u32; 4];
+
+    // Spins while holding the lock of the resource, then increments a slot.
+    // The prover cannot see through test_opaque, so the access keeps its
+    // run-time check: a slot out of range raises EArrayIndexOutOfBounds with
+    // the lock still taken
+    procedure touch(&mut self, slot : usize, spin : u32) {
+
+        test_spin(spin);
+        let previous : u32 = self->values[test_opaque(slot)];
+        self->values[test_opaque(slot)] = previous + 1;
+
+        return;
+
+    }
+
+};

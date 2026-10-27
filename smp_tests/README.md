@@ -41,6 +41,8 @@ smp_tests/
 | `smp_boot` | SMP platform and scheduler (step 4) | built for 2 cores: with 2 processors the task runs on core 0, RTEMS runs 2 processors, each with its own scheduler; with 1 processor RTEMS stops at boot (missing core) |
 | `smp_tasks` | tasks on cores (step 5) | a task on core 0 sends a sequence through a channel to a task on core 1; a third task shares core 1; each task checks its core |
 | `smp_irq_lock_2cores` | tasks on cores (step 5) | `smp_irq_lock` with one adder on core 1: the irq lock must exclude the other core, or the total is wrong |
+| `smp_except` | quiesce (step 6) | an exception on core 0 while core 1 logs on its own: core 1 must stop before the `system_except` handler runs (no `FAIL 999`) |
+| `smp_except_lock` | quiesce (step 6) | the exception is raised inside an irq-locked procedure while core 1 spins on that lock: the quiesce must stop waiting after its time limit, so the handler still runs (`DONE 9`) |
 
 ## Running
 

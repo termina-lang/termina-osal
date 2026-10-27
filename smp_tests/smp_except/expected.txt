@@ -1,0 +1,10 @@
+# Lines that must appear in the output (any order), run with 2 processors.
+# Any heartbeat of core 1 after the exception started prints FAIL 999.
+# 50: faulty_task runs on core 0
+PASS 50
+# 51: heartbeat_task runs on core 1
+PASS 51
+# the exception is handled on core 0
+LOG 900 0
+# the system_except handler finished
+DONE 9

@@ -1,0 +1,35 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -9,9 +9,14 @@
+ #define irq_10__emitter_id 1
+ #define system_except__emitter_id 2
+ 
++#define slots__irq_lock_id 0
++
+ #define faulty_task__task_id 0
+ #define waiter_task__task_id 1
+ 
++#define faulty_task__core 0
++#define waiter_task__core 1
++
+ #define fault_handler__handler_id 0
+ #define toucher_handler__handler_id 1
+ 
+@@ -22,6 +27,8 @@
+ 
+ #define faulty_timer__timer_id 0
+ 
++#define TERMINA__APP_CONFIG__CORES 2
++
+ #define TERMINA__APP_CONFIG__POOLS 0
+ 
+ #define TERMINA__APP_CONFIG__TASKS 2
+@@ -30,6 +37,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 0
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 1
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 4
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

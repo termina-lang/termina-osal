@@ -1,0 +1,59 @@
+{
+    "summary": {
+        "obligations": 2,
+        "discharged": 0,
+        "checked": 2
+    },
+    "modules": [
+        {
+            "module": "app",
+            "file": "app/app.fin",
+            "obligations": []
+        },
+        {
+            "module": "handlers.fault",
+            "file": "src/handlers/fault.fin",
+            "obligations": []
+        },
+        {
+            "module": "lib.test",
+            "file": "src/lib/test.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.faulty",
+            "file": "src/tasks/faulty.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 30,
+                        "column": 30
+                    },
+                    "end": {
+                        "line": 30,
+                        "column": 61
+                    },
+                    "property": "index-in-bounds",
+                    "status": "checked"
+                },
+                {
+                    "start": {
+                        "line": 31,
+                        "column": 9
+                    },
+                    "end": {
+                        "line": 31,
+                        "column": 41
+                    },
+                    "property": "index-in-bounds",
+                    "status": "checked"
+                }
+            ]
+        },
+        {
+            "module": "tasks.heartbeat",
+            "file": "src/tasks/heartbeat.fin",
+            "obligations": []
+        }
+    ]
+}

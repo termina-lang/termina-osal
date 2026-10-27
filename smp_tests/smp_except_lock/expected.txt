@@ -1,0 +1,11 @@
+# Lines that must appear in the output (any order), run with 2 processors.
+# Any log of core 1 after the exception started prints FAIL 999.
+# 60: faulty_task runs on core 0
+PASS 60
+# 61: waiter_task runs on core 1
+PASS 61
+# the exception is handled on core 0
+LOG 900 0
+# the system_except handler finished: the quiesce did not wait forever for
+# the core spinning on the lock
+DONE 9

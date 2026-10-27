@@ -1,0 +1,33 @@
+import lib.test;
+import resources.slots;
+
+constexpr WAITER_CORE : u32 = 1;
+// Long enough to be still running when the exception is raised; each step
+// takes the lock of the resource, so the step after the fault spins on it
+constexpr WAITER_STEPS : u32 = 2000;
+constexpr WAITER_SPIN : u32 = 20000;
+
+task class CWaiter {
+
+    steps : u32;
+    slots_port : access ISlots;
+    go_in : in u32 triggers start;
+
+    action start(&priv self, _go : u32) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, WAITER_CORE, 61);
+
+        for step : u32 in 0 .. WAITER_STEPS {
+            self->slots_port.touch(1, 0);
+            test_log(3, step);
+            test_spin(WAITER_SPIN);
+            self->steps = self->steps + 1;
+        }
+
+        return status;
+
+    }
+
+};

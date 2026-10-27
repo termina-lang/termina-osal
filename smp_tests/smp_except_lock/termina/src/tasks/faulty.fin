@@ -1,0 +1,42 @@
+import lib.test;
+import resources.slots;
+
+constexpr FAULTY_CORE : u32 = 0;
+// Round in which faulty_task starts waiter_task, and round in which it raises
+// the exception inside the resource, two periods later
+constexpr GO_ROUND : u32 = 24;
+constexpr FAULT_ROUND : u32 = 25;
+constexpr BAD_SLOT : usize = 10;
+// Long enough, inside the lock, for waiter_task to reach the lock and spin
+constexpr LOCK_SPIN : u32 = 200000;
+
+task class CFaulty {
+
+    rounds : u32;
+    slots_port : access ISlots;
+    timer : sink TimeVal triggers tick;
+    go_out : out u32;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, FAULTY_CORE, 60);
+
+        if self->rounds == FAULT_ROUND {
+            self->slots_port.touch(BAD_SLOT, LOCK_SPIN);
+        } else {
+            self->slots_port.touch(0, 0);
+        }
+
+        self->rounds = self->rounds + 1;
+
+        if self->rounds == GO_ROUND {
+            self->go_out.send(self->rounds);
+        }
+
+        return status;
+
+    }
+
+};

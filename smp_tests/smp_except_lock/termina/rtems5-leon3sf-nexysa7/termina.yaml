@@ -1,0 +1,11 @@
+name: smp_except_lock
+platform: rtems5-leon3sf-nexysa7
+builder: make
+output-folder: build
+source-modules: src
+
+enable-system-except: true
+
+platform-flags:
+  rtems5-leon3sf-nexysa7:
+    enable-irq-10: true

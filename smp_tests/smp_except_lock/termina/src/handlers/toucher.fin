@@ -1,0 +1,20 @@
+import resources.slots;
+
+// Never raised: it only makes slots shared with an interrupt handler, so that
+// Termina protects it with an irq lock
+handler class CToucher {
+
+    slots_port : access ISlots;
+    irq_in : sink u32 triggers on_irq;
+
+    action on_irq(&priv self, _vector : u32) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        self->slots_port.touch(2, 0);
+
+        return status;
+
+    }
+
+};

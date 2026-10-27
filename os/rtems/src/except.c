@@ -1,11 +1,16 @@
 #include <termina.h>
 #include <termina/shared/except.h>
 #include <termina/os/rtems/except.h>
+#include <termina/os/rtems/exec.h>
 #include <termina/os/rtems/task.h>
 
 #include <rtems.h>
 
 #include <stdint.h>
+
+#if defined(RTEMS_SMP)
+#include <rtems/score/smpimpl.h>
+#endif
 
 void termina__os__except__init_emitter(void) {
 
@@ -30,6 +35,15 @@ void termina__rtems__except__fatal_extension(
     const rtems_fatal_code code) {
 
     (void)always_set_to_false;
+
+#if defined(RTEMS_SMP)
+    // The quiesce of another core shuts this one down: it is not a failure of
+    // its own, so it only stops here
+    if ((RTEMS_FATAL_SOURCE_SMP == source)
+        && (SMP_FATAL_SHUTDOWN_RESPONSE == code)) {
+        termina__rtems__exec__park();
+    }
+#endif
 
     // A shutdown is left to the extensions that follow
     if (RTEMS_FATAL_SOURCE_EXIT != source) {
