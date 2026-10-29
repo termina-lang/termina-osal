@@ -1,0 +1,6 @@
+# Lines that must appear in the output, run with 1 processor: RTEMS stops at
+# boot with source RTEMS_FATAL_SOURCE_SMP (10) and code
+# SMP_FATAL_MANDATORY_PROCESSOR_NOT_PRESENT (1), and the application never
+# starts
+LOG 910 10
+LOG 911 1

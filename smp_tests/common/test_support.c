@@ -1,8 +1,8 @@
 /*
  * Test helpers of the SMP tests, declared for Termina in common/test.fin.
  *
- * Each test links this file into its smp_modded folder, where the generated
- * Makefile compiles it with the application.
+ * patch.sh copies this file into the smp_patch/build folder of each test,
+ * where the generated Makefile compiles it with the application.
  *
  * Output, one line each, checked by common/run_test.sh against the
  * expected.txt of the test:
@@ -22,7 +22,9 @@ void test_expect_core(const uint32_t kind, const uint32_t expected,
 void test_check(const bool ok, const uint32_t tag);
 void test_log(const uint32_t tag, const uint32_t value);
 void test_done(const uint32_t id);
-void test_raise_irq(const uint32_t irq);
+void test_raise_irq(const uint32_t n);
+uint32_t test_processors(void);
+bool test_partitioned_schedulers(void);
 void test_spin(const uint32_t loops);
 size_t test_opaque(const size_t value);
 void test_except_mark(void);
@@ -43,9 +45,15 @@ static volatile uint32_t test_except_core = TEST_NO_CORE;
 #include <rtems.h>
 #include <rtems/bspIo.h>
 
-#if __RTEMS_MAJOR__ < 6
+#include <sys/cpuset.h>
+
+/* Vector of test interrupt 0 (see test_raise_irq) */
+#if __RTEMS_MAJOR__ >= 6
+#define TEST_IRQ_FIRST 61U
+#else
 #include <bsp.h>
 #include <leon.h>
+#define TEST_IRQ_FIRST 10U
 #endif
 
 /* Serialises the lines printed from different cores and interrupts */
@@ -60,20 +68,20 @@ uint32_t test_core(void) {
     return rtems_scheduler_get_processor();
 }
 
-void test_raise_irq(const uint32_t irq) {
+void test_raise_irq(const uint32_t n) {
 
 #if __RTEMS_MAJOR__ >= 6
-    for (uint32_t cpu = 0U; cpu < rtems_scheduler_get_processor_maximum();
-         cpu = cpu + 1U) {
-        (void)rtems_interrupt_raise_on(irq, cpu);
-    }
+    /* Zynq: vector 61 + n, the interrupts of the programmable logic, which
+       nothing else raises. Setting it pending in the GIC distributor sends it
+       to the processors it is routed to, as the line would. */
+    (void)rtems_interrupt_raise(TEST_IRQ_FIRST + n);
 #else
-    /* IRQMP: force the line on every processor. A processor takes it only if
-       the line is unmasked there, and its acknowledge clears its own force
-       bit. The bits left on the processors that did not take it are cleared
-       afterwards (force clear field, bits 31:17), so that they cannot fire
-       later. */
-    const uint32_t bit = 1U << irq;
+    /* LEON3, IRQMP: force line 10 + n on every processor. A processor takes
+       it only if the line is unmasked there, and its acknowledge clears its
+       own force bit. The bits left on the processors that did not take it are
+       cleared afterwards (force clear field, bits 31:17), so that they cannot
+       fire later. */
+    const uint32_t bit = 1U << (TEST_IRQ_FIRST + n);
     const uint32_t cpus = rtems_scheduler_get_processor_maximum();
     for (uint32_t cpu = 0U; cpu < cpus; cpu = cpu + 1U) {
         LEON3_IrqCtrl_Regs->force[cpu] = bit;
@@ -83,6 +91,53 @@ void test_raise_irq(const uint32_t irq) {
         LEON3_IrqCtrl_Regs->force[cpu] = bit << 16;
     }
 #endif
+
+}
+
+uint32_t test_processors(void) {
+    return rtems_scheduler_get_processor_maximum();
+}
+
+bool test_partitioned_schedulers(void) {
+
+    bool ok = true;
+
+    for (uint32_t cpu = 0U; cpu < rtems_scheduler_get_processor_maximum();
+         cpu = cpu + 1U) {
+
+        rtems_id scheduler;
+        cpu_set_t owned;
+
+        if ((rtems_scheduler_ident_by_processor(cpu, &scheduler) != RTEMS_SUCCESSFUL)
+            || (rtems_scheduler_get_processor_set(scheduler, sizeof(owned), &owned)
+                != RTEMS_SUCCESSFUL)) {
+            ok = false;
+        } else if ((CPU_COUNT(&owned) != 1) || !CPU_ISSET((int)cpu, &owned)) {
+            ok = false;
+        }
+
+    }
+
+    return ok;
+
+}
+
+/* Kernel failures before the system_except handler exists (a missing core is
+   one: RTEMS stops at boot) print nothing, so a test whose Makefile links with
+   -Wl,--wrap=termina__except__kernel_failure gets them here first, as
+   LOG 910 <source> and LOG 911 <code>. Weak, so that the other tests link
+   without the wrap. */
+void __real_termina__except__kernel_failure(const uint32_t source,
+                                            const size_t code) __attribute__((weak));
+void __wrap_termina__except__kernel_failure(const uint32_t source,
+                                            const size_t code);
+
+void __wrap_termina__except__kernel_failure(const uint32_t source,
+                                            const size_t code) {
+
+    printk("LOG 910 %u\nLOG 911 %u\n", (unsigned)source, (unsigned)code);
+
+    __real_termina__except__kernel_failure(source, code);
 
 }
 
@@ -102,8 +157,16 @@ uint32_t test_core(void) {
     return 0U;
 }
 
-void test_raise_irq(const uint32_t irq) {
-    (void)irq;
+void test_raise_irq(const uint32_t n) {
+    (void)n;
+}
+
+uint32_t test_processors(void) {
+    return 1U;
+}
+
+bool test_partitioned_schedulers(void) {
+    return true;
 }
 
 #endif

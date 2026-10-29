@@ -1,7 +1,7 @@
 // Test helpers, implemented in C by smp_tests/common/test_support.c.
 //
 // Each test links this file into its Termina sources (src/lib/test.fin), and
-// links test_support.c into its smp_modded folder, where the generated
+// patch.sh copies test_support.c into its smp_patch/build folder, where the generated
 // Makefile compiles it with the rest of the application. termina.yaml has no
 // "extern" section on purpose: the C is built as a plain source, outside the
 // extern checks of the OSAL, which would refuse printk.
@@ -27,9 +27,17 @@ extern function test_log(tag : u32, value : u32);
 // Prints DONE <id> once
 extern function test_done(id : u32);
 
-// Forces the interrupt line on every processor; only the processors on which
-// the line is unmasked take it
-extern function test_raise_irq(irq : u32);
+// Raises test interrupt n, the same on every platform: line 10 + n on LEON3
+// (irq_10, irq_11, ...), vector 61 + n on Zynq (fpga_0_irq, fpga_1_irq, ...).
+// It reaches only the processors the vector is routed to
+extern function test_raise_irq(n : u32);
+
+// Number of processors RTEMS runs (1 on POSIX)
+extern function test_processors() -> u32;
+
+// True when every processor has a scheduler of its own that owns only that
+// processor (always true on POSIX)
+extern function test_partitioned_schedulers() -> bool;
 
 // Busy loop, to widen the windows in which the cores race
 extern function test_spin(loops : u32);

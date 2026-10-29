@@ -1,0 +1,32 @@
+import lib.test;
+
+constexpr PRODUCER_CORE : u32 = 0;
+constexpr PRODUCER_ROUNDS : u32 = 20;
+
+task class CProducer {
+
+    count : u32;
+    timer : sink TimeVal triggers tick;
+    seq_out : out u32;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+        let value : u32 = self->count;
+
+        test_expect_core(TEST_KIND_TASK, PRODUCER_CORE, 1);
+
+        if value < PRODUCER_ROUNDS {
+            self->count = value + 1;
+        } else {
+            test_done(1);
+        }
+
+        // A send can only end an execution path
+        self->seq_out.send(value);
+
+        return status;
+
+    }
+
+};

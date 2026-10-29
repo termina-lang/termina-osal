@@ -78,6 +78,31 @@ void termina__os__task__init(const termina__id_t task_id,
 
     }
 
+#if defined(RTEMS_SMP)
+
+    // The task is created in the scheduler of Init (core 0). It moves to the
+    // scheduler of its core while still dormant, so that it never runs on
+    // another core. Scheduler n owns processor n (main.c).
+    if (termina__error__none == *status) {
+
+        rtems_id scheduler_id;
+
+        if (rtems_scheduler_ident_by_processor(task->core, &scheduler_id)
+            != RTEMS_SUCCESSFUL) {
+
+            *status = termina__error__os_failure;
+
+        } else if (rtems_task_set_scheduler(rtems_task->rtems_task_id, scheduler_id,
+                                            task->priority) != RTEMS_SUCCESSFUL) {
+
+            *status = termina__error__os_failure;
+
+        }
+
+    }
+
+#endif
+
     if (termina__error__none == *status) {
 
         if (rtems_task_start(rtems_task->rtems_task_id, 

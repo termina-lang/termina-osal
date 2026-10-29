@@ -1,0 +1,8 @@
+# Lines that must appear in the output (any order), run with 2 processors
+# 10: boot_task runs on core 0
+PASS 10
+# 11: RTEMS runs 2 processors
+PASS 11
+# 12: each processor has its own scheduler
+PASS 12
+DONE 1

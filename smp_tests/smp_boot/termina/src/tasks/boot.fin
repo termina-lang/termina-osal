@@ -1,0 +1,29 @@
+import lib.test;
+
+constexpr BOOT_CORE : u32 = 0;
+constexpr BOOT_PROCESSORS : u32 = 2;
+
+task class CBoot {
+
+    checked : bool;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        if self->checked == false {
+            let processors : u32 = test_processors();
+            let partitioned : bool = test_partitioned_schedulers();
+            test_expect_core(TEST_KIND_TASK, BOOT_CORE, 10);
+            test_check(processors == BOOT_PROCESSORS, 11);
+            test_check(partitioned, 12);
+            self->checked = true;
+            test_done(1);
+        }
+
+        return status;
+
+    }
+
+};

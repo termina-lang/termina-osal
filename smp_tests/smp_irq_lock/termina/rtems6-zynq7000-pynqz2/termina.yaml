@@ -1,0 +1,11 @@
+name: smp_irq_lock
+platform: rtems6-zynq7000-pynqz2
+builder: make
+output-folder: build
+source-modules: src
+
+enable-system-port: true
+
+platform-flags:
+  rtems6-zynq7000-pynqz2:
+    enable-fpga-0-irq: true

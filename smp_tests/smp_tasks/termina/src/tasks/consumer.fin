@@ -1,0 +1,29 @@
+import lib.test;
+
+constexpr CONSUMER_CORE : u32 = 1;
+constexpr CONSUMER_ROUNDS : u32 = 20;
+
+task class CConsumer {
+
+    expected : u32;
+    seq_in : in u32 triggers receive;
+
+    action receive(&priv self, value : u32) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, CONSUMER_CORE, 2);
+        test_check(value == self->expected, 3);
+
+        // The producer repeats its last value once it has finished
+        if self->expected < CONSUMER_ROUNDS {
+            self->expected = self->expected + 1;
+        } else {
+            test_done(2);
+        }
+
+        return status;
+
+    }
+
+};

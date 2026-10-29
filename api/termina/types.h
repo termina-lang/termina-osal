@@ -14,6 +14,12 @@ typedef size_t termina__id_t;
 #define TERMINA__ID__INVALID SIZE_MAX
 
 /**
+ * \brief Type of the core (processor) an entity runs on: 0 to
+ *        TERMINA__APP_CONFIG__CORES - 1.
+ */
+typedef uint32_t termina__core_t;
+
+/**
  * \brief Values of the status that the functions of the runtime return.
  *
  * The initialization of the application returns the function whose

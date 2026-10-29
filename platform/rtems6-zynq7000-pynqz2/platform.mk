@@ -12,8 +12,24 @@ OBJCOPY:=$(CROSS)objcopy
 NM:=$(CROSS)nm
 OBJDUMP:=$(CROSS)objdump
 
-# Directory of the board support package of the PYNQ-Z2
-RTEMS6_BSP_DIR:=$(RTEMS6_PREFIX)/arm-rtems6/xilinx_zynq_pynq/lib
+# Number of processors of the application, set by the generated Makefile (1
+# when it does not)
+TERMINA_CORES?=1
+
+# Board support package: the one of the PYNQ-Z2. The tests override
+# RTEMS6_BSP_BASE with xilinx_zynq_a9_qemu, built with the same flags, to run
+# on QEMU. More than one processor takes the same package built with SMP
+# (<base>_smp); the OSAL code tells them apart with RTEMS_SMP, which the board
+# support package defines.
+RTEMS6_BSP_BASE?=xilinx_zynq_pynq
+ifeq ($(TERMINA_CORES),1)
+RTEMS6_BSP:=$(RTEMS6_BSP_BASE)
+else
+RTEMS6_BSP:=$(RTEMS6_BSP_BASE)_smp
+endif
+
+# Directory of the board support package
+RTEMS6_BSP_DIR:=$(RTEMS6_PREFIX)/arm-rtems6/$(RTEMS6_BSP)/lib
 
 # Adding Termina OSAL header folders
 

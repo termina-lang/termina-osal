@@ -1,0 +1,11 @@
+--- termina/build/Makefile
++++ smp_patch/build/Makefile
+@@ -7,6 +7,8 @@
+ TERMINA_OSAL_DIR:=/opt/termina-osal
+ TERMINA_PROFILE:=release
+ 
++TERMINA_CORES:=1
++
+ include $(TERMINA_OSAL_DIR)/platform/$(PLATFORM)/platform.mk
+ 
+ TARGET_DIR_NAME:=$R/bin

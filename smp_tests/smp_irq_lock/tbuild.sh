@@ -1,7 +1,12 @@
 #!/bin/sh
-# Generates termina/build from the Termina sources with today's transpiler.
-# termina/build is the reference: never edit it. The changes to it live in
-# smp_patch/patches (see smp_patch/changes.txt).
+# Generates termina/<platform>/build from the Termina sources with today's
+# transpiler, for every platform of the test. termina/<platform>/build is the
+# reference: never edit it. The changes to it live in smp_patch/patches (see
+# smp_patch/changes.txt).
 set -eu
 cd "$(dirname "$0")/termina"
-${TERMINA:-termina} build
+for y in */termina.yaml; do
+    p=$(dirname "$y")
+    echo "[$p] termina build"
+    (cd "$p" && ${TERMINA:-termina} build)
+done

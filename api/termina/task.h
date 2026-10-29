@@ -26,6 +26,7 @@ typedef void (*termina__task_entry_t)(void * const);
  * \brief Initializes a task.
  *
  * @param[in]   task_id  the identifier of the task. 
+ * @param[in]   core     the core the task runs on (0 without SMP).
  * @param[out]  status   Success if OK or an error otherwise.
  */
 void termina__task__init(const termina__id_t task_id,
@@ -33,6 +34,7 @@ void termina__task__init(const termina__id_t task_id,
                           const size_t stack_size,
                           termina__task_entry_t entry,
                           void * arg,
+                          const termina__core_t core,
                           termina__error_code_t * const status); 
 
 #endif // TERMINA__TASK_H__

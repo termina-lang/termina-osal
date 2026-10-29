@@ -1,0 +1,73 @@
+#ifndef CONFIG_H__
+#define CONFIG_H__
+
+#define CConsumer__seq_in 0
+
+#define CProducer__timer 0
+
+#define CTicker__timer 0
+
+#define producer_timer__emitter_id 0
+#define ticker_timer__emitter_id 1
+
+#define consumer_task__task_id 0
+#define producer_task__task_id 1
+#define ticker_task__task_id 2
+
+#define ticker_task__task_msg_queue_id 0
+#define producer_task__task_msg_queue_id 1
+#define consumer_task__task_msg_queue_id 2
+#define producer_task__timer__sink_msg_queue_id 3
+#define ticker_task__timer__sink_msg_queue_id 4
+#define seq_channel__channel_msg_queue_id 5
+
+#define producer_timer__timer_id 0
+#define ticker_timer__timer_id 1
+
+#define TERMINA__APP_CONFIG__POOLS 0
+
+#define TERMINA__APP_CONFIG__TASKS 3
+
+#define TERMINA__APP_CONFIG__PERIODIC_TIMERS 2
+
+#define TERMINA__APP_CONFIG__MUTEXES 0
+
+#define TERMINA__APP_CONFIG__MESSAGE_QUEUES 6
+
+#define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \
+        TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER( \
+            1U, \
+            sizeof(termina__event_t) \
+        ) \
+    + \
+        TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER( \
+            1U, \
+            sizeof(termina__event_t) \
+        ) \
+    + \
+        TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER( \
+            8U, \
+            sizeof(termina__event_t) \
+        ) \
+    + \
+        TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER( \
+            1U, \
+            sizeof(TimeVal) \
+        ) \
+    + \
+        TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER( \
+            1U, \
+            sizeof(TimeVal) \
+        ) \
+    + \
+        TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER( \
+            8U, \
+            sizeof(uint32_t) \
+        ) \
+    )
+
+#define TERMINA__TIME__MICROSECONDS_PER_TICK 10000U
+
+#define TERMINA__INTERRUPT__NUMBER_OF_INTERRUPTS 93
+
+#endif

@@ -31,7 +31,16 @@ typedef struct {
     //! Pointer to the task's data structure that will be passed as argument
     void * arg;
 
+    //! Core the task runs on
+    termina__core_t core;
+
 } termina__shared__task_t;
+
+#ifndef TERMINA__APP_CONFIG__CORES
+#error "config.h must define TERMINA__APP_CONFIG__CORES"
+#elif (TERMINA__APP_CONFIG__CORES < 1U)
+#error "TERMINA__APP_CONFIG__CORES must be at least 1"
+#endif
 
 #ifndef TERMINA__APP_CONFIG__TASKS
 #error "config.h must define TERMINA__APP_CONFIG__TASKS"

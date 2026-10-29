@@ -37,6 +37,19 @@ OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/os/rtems/src/system/*.c)
 # Platform-specific files for RTEMS5-LEON3SF-NEXYSA7
 OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/platform/rtems5-leon3sf-nexysa7/src/*.c)
 
+# Number of processors of the application, set by the generated Makefile (1
+# when it does not)
+TERMINA_CORES?=1
+
+# Board support package of RCC, with soft float: leon3_sf for one processor,
+# leon3_sf_smp (RTEMS built with SMP) for more. The OSAL code tells them apart
+# with RTEMS_SMP, which the board support package defines.
+ifeq ($(TERMINA_CORES),1)
+RCC_BSP:=leon3_sf
+else
+RCC_BSP:=leon3_sf_smp
+endif
+
 # Compilation flags
 
 # The RCC headers are added with -isystem so that the compiler treats them as
@@ -44,7 +57,7 @@ OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/platform/rtems5-leon3sf-nexysa7/src/*.
 # -pedantic-errors and -Wextra. _DEFAULT_SOURCE keeps visible the POSIX and BSD
 # declarations that newlib hides when compiling with -std=c11 and that the RTEMS
 # headers need (for instance, struct bintime in rtems/confdefs.h).
-CFLAGS+= -isystem /opt/rcc/sparc-gaisler-rtems5/leon3/lib/include -fmessage-length=0 -mcpu=leon3 -qbsp=leon3_sf -msoft-float -D_DEFAULT_SOURCE
+CFLAGS+= -isystem /opt/rcc/sparc-gaisler-rtems5/$(RCC_BSP)/lib/include -fmessage-length=0 -mcpu=leon3 -qbsp=$(RCC_BSP) -msoft-float -D_DEFAULT_SOURCE
 
 # The RCC manual recommends -O2 and writes -g -O2 in every example of it, so the
 # debugging information stays in the release build. TERMINA_PROFILE comes from

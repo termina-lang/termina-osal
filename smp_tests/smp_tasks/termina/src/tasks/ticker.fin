@@ -1,0 +1,26 @@
+import lib.test;
+
+constexpr TICKER_CORE : u32 = 1;
+constexpr TICKER_ROUNDS : u32 = 40;
+
+task class CTicker {
+
+    count : u32;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        if self->count < TICKER_ROUNDS {
+            test_expect_core(TEST_KIND_TASK, TICKER_CORE, 4);
+            self->count = self->count + 1;
+        } else {
+            test_done(3);
+        }
+
+        return status;
+
+    }
+
+};

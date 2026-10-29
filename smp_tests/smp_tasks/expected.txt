@@ -1,0 +1,12 @@
+# Lines that must appear in the output (any order), run with 2 processors
+# 1: producer_task runs on core 0
+PASS 1
+# 2: consumer_task runs on core 1
+PASS 2
+# 3: the values cross from core 0 to core 1 in order
+PASS 3
+# 4: ticker_task runs on core 1
+PASS 4
+DONE 1
+DONE 2
+DONE 3

@@ -1,0 +1,25 @@
+#ifndef LIB__TEST_H__
+#define LIB__TEST_H__
+
+#include <termina.h>
+
+uint32_t test_core(void);
+
+void test_expect_core(const uint32_t kind, const uint32_t expected,
+                      const uint32_t tag);
+
+void test_check(const _Bool ok, const uint32_t tag);
+
+void test_log(const uint32_t tag, const uint32_t value);
+
+void test_done(const uint32_t id);
+
+void test_raise_irq(const uint32_t n);
+
+void test_spin(const uint32_t loops);
+
+size_t test_opaque(const size_t value);
+
+void test_except_mark(void);
+
+#endif

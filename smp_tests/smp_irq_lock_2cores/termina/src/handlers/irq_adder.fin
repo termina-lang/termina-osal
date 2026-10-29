@@ -1,0 +1,22 @@
+import lib.test;
+import resources.counter;
+
+constexpr IRQ_HANDLER_CORE : u32 = 0;
+
+handler class CIrqAdder {
+
+    counter_port : access ICounter;
+    irq_in : sink u32 triggers on_irq;
+
+    action on_irq(&priv self, _vector : u32) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_IRQ, IRQ_HANDLER_CORE, 24);
+        self->counter_port.add(1);
+
+        return status;
+
+    }
+
+};

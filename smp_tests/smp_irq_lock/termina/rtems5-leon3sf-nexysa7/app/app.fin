@@ -1,0 +1,62 @@
+// smp_irq_lock: a resource shared by a task on each core and an interrupt
+// handler, so that Termina protects it with an irq lock, plus system_entry
+// used from both cores. The add procedure reads, spins and writes back, so a
+// lock that does not exclude the other core loses updates and the final
+// total is wrong.
+//
+// Step: locks. Every entity runs on core 0 (single-core platform): the test
+// checks that the irq lock still excludes the handler and the other task
+// with the new lock_id. Later steps move adder_b_task and irq_handler to
+// core 1 in their own tests.
+//
+// Platform: rtems5-leon3sf-nexysa7. The handler takes irq_10, the line that
+// test_raise_irq(0) forces. The Zynq copy of this file differs only there.
+import resources.counter;
+import tasks.adder_a;
+import tasks.adder_b;
+import tasks.checker;
+import handlers.irq_adder;
+
+resource shared_counter : CCounter = {
+    value = 0
+};
+
+emitter adder_a_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 20000 }
+};
+
+emitter adder_b_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 20000 }
+};
+
+emitter checker_timer : PeriodicTimer = {
+    period = { tv_sec = 3, tv_usec = 0 }
+};
+
+handler irq_handler : CIrqAdder = {
+    counter_port <-> shared_counter,
+    irq_in <- irq_10
+};
+
+#[priority(10)]
+task adder_a_task : CAdderA = {
+    rounds = 0,
+    counter_port <-> shared_counter,
+    system_port <-> system_entry,
+    timer <- adder_a_timer
+};
+
+#[priority(20)]
+task adder_b_task : CAdderB = {
+    rounds = 0,
+    counter_port <-> shared_counter,
+    system_port <-> system_entry,
+    timer <- adder_b_timer
+};
+
+#[priority(30)]
+task checker_task : CChecker = {
+    checked = false,
+    counter_port <-> shared_counter,
+    timer <- checker_timer
+};

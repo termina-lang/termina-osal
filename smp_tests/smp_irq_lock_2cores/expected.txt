@@ -1,0 +1,9 @@
+# Lines that must appear in the output (any order)
+PASS 20
+PASS 21
+PASS 22
+PASS 23
+PASS 24
+DONE 1
+DONE 2
+DONE 3

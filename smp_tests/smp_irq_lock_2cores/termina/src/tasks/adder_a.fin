@@ -1,0 +1,38 @@
+import lib.test;
+import resources.counter;
+
+constexpr ADDER_A_CORE : u32 = 0;
+constexpr ADDER_ROUNDS : u32 = 50;
+constexpr ADDER_LOOPS : u32 = 200;
+// Test interrupt 0: irq_10 on LEON3, fpga_0_irq on Zynq (see test.fin)
+constexpr ADDER_TEST_IRQ : u32 = 0;
+
+task class CAdderA {
+
+    rounds : u32;
+    counter_port : access ICounter;
+    system_port : access SystemAPI;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        if self->rounds < ADDER_ROUNDS {
+            var uptime : TimeVal = { tv_sec = 0, tv_usec = 0 };
+            test_expect_core(TEST_KIND_TASK, ADDER_A_CORE, 20);
+            for i : u32 in 0 .. ADDER_LOOPS {
+                self->counter_port.add(1);
+            }
+            self->system_port.clock_get_uptime(&mut uptime);
+            test_raise_irq(ADDER_TEST_IRQ);
+            self->rounds = self->rounds + 1;
+        } else {
+            test_done(1);
+        }
+
+        return status;
+
+    }
+
+};

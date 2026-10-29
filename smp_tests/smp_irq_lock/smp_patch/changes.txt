@@ -1,37 +1,40 @@
 smp_irq_lock: changes made by the patches
 ==========================================
 
-patch.sh copies ../termina/build (the output of today's transpiler, created
-by ../tbuild.sh) to build/ and applies the patches below. They add what the
-transpiler must generate for the OSAL with interrupt locks identified by an
-id (plan step 3, "locks"):
+patch.sh copies ../termina/<platform>/build (the output of today's
+transpiler, created by ../tbuild.sh) to build/<platform> and applies the
+patches below, the same for every platform. They add what the transpiler must
+generate for the OSAL with interrupt locks identified by an id (plan step 3,
+"locks"), the number of cores every application now declares (plan step
+4, changes 6 and 7) and the core of each task (plan step 5, changes 8 and 9):
 
-    patches/include/config.h.patch    changes 1 and 2
-    patches/main.c.patch              changes 3, 4 and 5
+    patches/include/config.h.patch    changes 1, 2, 6 and 8
+    patches/main.c.patch              changes 3, 4, 5 and 9
+    patches/Makefile.patch            change 7
 
 The patches themselves show the exact lines (+ added, - removed).
 
-The application: shared_counter is used by two tasks and by the handler of
-irq 10, so Termina protects it with an irq lock. It is the only irq lock of
-the application, so it gets id 0. system_entry is only used by tasks, so it
+The application: shared_counter is used by two tasks and by an interrupt
+handler (irq_10 on LEON3, fpga_0_irq on Zynq), so Termina protects it with an
+irq lock. It is the only irq lock of the application, so it gets id 0. system_entry is only used by tasks, so it
 keeps its mutex and is not affected by this step.
 
 
 1. include/config.h: the number of irq locks
 --------------------------------------------
 
-    #define TERMINA__APP_CONFIG__IRQ_LOCKS 1U
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 1
 
 Added after TERMINA__APP_CONFIG__MUTEXES. The OSAL sizes its table of irq
 locks with it (shared/include/termina/shared/lock.h) and stops with an #error
 when it is missing, so the transpiler must emit it in every application, with
-0U when there is no irq lock.
+0 when there is no irq lock.
 
 
 2. include/config.h: the id of each irq lock
 --------------------------------------------
 
-    #define shared_counter__irq_lock_id 0U
+    #define shared_counter__irq_lock_id 0
 
 Added after the mutex ids. One per resource protected by an irq lock, named
 <resource>__irq_lock_id, numbered from 0 like the other ids.
@@ -80,12 +83,55 @@ One line after every irq lock type, so that termina__resource__lock and
 termina__resource__unlock know which lock to take.
 
 
+6. include/config.h: the number of cores
+----------------------------------------
+
+    #define TERMINA__APP_CONFIG__CORES 1
+
+Added before TERMINA__APP_CONFIG__POOLS. Every application must define it:
+the RTEMS back-end stops with an #error when it is missing
+(os/rtems/src/main.c). This test runs on one core.
+
+
+7. Makefile: the same number for the platform
+---------------------------------------------
+
+    TERMINA_CORES:=1
+
+Added right before the include of platform.mk, which reads it to choose the
+single-core or the SMP board support package. It must be the same number as
+change 6. (The transpiler would rather put it next to TERMINA_PROFILE; here it
+sits apart because a patch context line there would hold the PLATFORM line,
+which differs between platforms.)
+
+
+8. include/config.h: the core of each task
+------------------------------------------
+
+    #define adder_a_task__core 0
+    #define adder_b_task__core 0
+    #define checker_task__core 0
+
+Added after the task ids, one per task, named <task>__core. All 0 here: a
+single core. smp_irq_lock_2cores is this test with adder_b_task on core 1.
+
+
+9. main.c: termina__task__init takes the core
+---------------------------------------------
+
+    termina__task__init(adder_a_task__task_id, 10, 4096U,
+                        &termina__task_entry__CAdderA, &adder_a_task, adder_a_task__core, status);
+
+In termina__app__init_tasks, every call gets <task>__core as the argument
+just before status.
+
+
 Not part of the transpiler output
 ---------------------------------
 
-patch.sh also copies ../../common/test_support.c into build/: the C of the
-test helpers declared in common/test.fin. The generated Makefile compiles
-every .c in that folder, so nothing else is needed.
+patch.sh also copies ../../common/test_support.c into build/<platform>: the
+C of the test helpers declared in common/test.fin. The generated Makefile
+compiles every .c in that folder, so nothing else is needed.
 
-The Makefile is not changed: ../run.sh passes PLATFORM and TERMINA_OSAL_DIR
-on the command line.
+../../common/run_test.sh passes PLATFORM and TERMINA_OSAL_DIR (and
+RTEMS6_BSP_BASE for Zynq) on the make command line.
