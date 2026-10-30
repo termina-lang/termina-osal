@@ -1,0 +1,36 @@
+import lib.test;
+import resources.value;
+
+constexpr BENCH_LOOPS : u32 = 200;
+
+// Once: a normal access, then test_bench_mutex on the mutex of the resource
+task class CBench {
+
+    done : bool;
+    core : u32;
+    tag_core : u32;
+    mutex_id : u32;
+    ceiling : u32;
+    tag_bench : u32;
+    done_id : u32;
+    value_port : access IValue;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        if self->done == false {
+            var value : u32 = 0;
+            test_expect_core(TEST_KIND_TASK, self->core, self->tag_core);
+            self->value_port.get(&mut value);
+            test_bench_mutex(self->mutex_id, self->ceiling, BENCH_LOOPS, self->tag_bench);
+            self->done = true;
+            test_done(self->done_id);
+        }
+
+        return status;
+
+    }
+
+};

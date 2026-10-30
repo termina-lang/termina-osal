@@ -43,6 +43,8 @@ smp_tests/
 | `smp_irq_lock_2cores` | tasks on cores (step 5) | `smp_irq_lock` with one adder on core 1: the irq lock must exclude the other core, or the total is wrong |
 | `smp_except` | quiesce (step 6) | an exception on core 0 while core 1 logs on its own: core 1 must stop before the `system_except` handler runs (no `FAIL 999`) |
 | `smp_except_lock` | quiesce (step 6) | the exception is raised inside an irq-locked procedure while core 1 spins on that lock: the quiesce must stop waiting after its time limit, so the handler still runs (`DONE 9`) |
+| `smp_mutex` | mutexes (step 9) | a Ceiling mutex used only on core 1 and an MrsP mutex used from both cores; each counter must reach its exact total |
+| `smp_mutex_ceiling` | mutexes (step 9) | one Ceiling mutex per core: the holder must run at the ceiling and get its priority back; prints the time of a lock/unlock pair (`BENCH`) |
 
 ## Running
 
@@ -72,6 +74,80 @@ package instead of the PYNQ-Z2 one (`RTEMS6_BSP_BASE=`, see
 `platform/rtems6-zynq7000-pynqz2/platform.mk`): same processor and flags, but
 the clocks and memory of the emulated board. QEMU older than 9.1 emulates a
 single core.
+
+## Tracing the OSAL paths
+
+```sh
+./smp_mutex/run.sh -debug                    # one test, every platform
+./run_all.sh -debug                          # all of them
+TRACE_BUDGET=50 ./smp_irq_lock_2cores/run.sh -debug rtems5-leon3sf-nexysa7
+```
+
+`-debug` builds the test with `-DTEST_TRACE` and links it with
+`-Wl,--wrap=<function>` for the OSAL functions listed in `TRACE_WRAPS`
+(`common/run_test.sh`). Their calls go first through a wrapper in
+`common/test_support.c`, which prints a line and calls the real function: the
+OSAL does not change. The `TRACE` lines are also copied to
+`<test>/trace-<platform>-<n>cpu.log`; the test is checked as usual.
+
+```
+TRACE t=<us since the first trace> c<core> <event> <details>
+```
+
+| Event | When |
+| --- | --- |
+| `task_init`, `mutex_init`, `irq_lock_init` | each object created, with its core, priority or ceilings |
+| `move_self` | Init moving to a core and back (a Ceiling mutex for core N) |
+| `res_lock`, `res_unlock` | a resource procedure taking and releasing its lock: owner and lock |
+| `irq_lock`, `mutex_lock` | one line per lock/unlock pair, printed after the release: how long the acquisition took |
+| `irq_lock_wait`, `mutex_lock_wait` | the same, when it took longer than `TRACE_WAIT_NS` (10000): another core or a lower priority held it |
+| `raise_irq` | a test interrupt raised by `test_raise_irq` |
+| `quiesce` | `enter` on each core that raises; `this core runs alone` on the one that owns it |
+| `park` | a core stopped by the quiesce of another one |
+| `fatal`, `kernel_failure` | the fatal extension of RTEMS, and the kernel failure it raises (with `smp_boot`'s wrap) |
+
+Initialization and fatal-path events always print. The frequent ones print
+their first `TRACE_BUDGET` occurrences on each core (10 by default) and are
+counted after that: each `DONE` line is followed by `TRACE summary` lines
+with the counts and the longest wait. Nothing is printed while an irq lock
+or a mutex is held, so that the trace does not lengthen the sections it
+measures; the timing of the tests still changes, so use it to follow the
+paths, not to measure them. Times come from `rtems_counter_read`: 1 us
+resolution on LEON3.
+
+The owner of an event that a periodic timer delivers is not reliable:
+today's generated code leaves `timer_connection.task.task_id` uninitialized,
+so `res_lock task=<n>` may show any number for those calls.
+
+## Running a test by hand
+
+```sh
+./console.sh smp_mutex                         # LEON3, console of TSIM
+./console.sh -O0 smp_mutex rtems6-zynq7000-pynqz2
+./console.sh -gdb -debug smp_except rtems5-leon3sf-nexysa7 2
+```
+
+`console.sh [-debug] [-gdb] [-O0] <test> [<platform>] [<cpus>]` applies the
+patches and builds the test as its `run.sh` does, then starts the simulator in
+the terminal with the program loaded and stopped; nothing is checked. The
+platform defaults to the first one of the test's `run.sh`, the processors to
+its `CPUS` (2 when it has none). `-O0` builds with `-O0 -g3`
+(`TERMINA_PROFILE=debug`), `-debug` adds the trace.
+
+- **LEON3, TSIM console** (default): at the `tsim>` prompt, `bp termina__app__init`
+  sets a breakpoint (`break` is a Tcl keyword there), `run` starts, `cont` and
+  `step` go on, `bt`, `reg` and `hist` show the state, `cpu 1` selects core 1,
+  `help` lists everything.
+- **LEON3, `-gdb`**: TSIM waits for GDB on port 1234 (`GDB_PORT`). In another
+  terminal: `sparc-gaisler-rtems5-gdb <bin>`, `target extended-remote :1234`,
+  `load`, `break ...`, `continue`. RCC's GDB needs `libncursesw.so.5`;
+  `gdb-multiarch` works as well (`SPARC_GDB` changes the suggestion).
+- **Zynq, QEMU**: always stopped at reset waiting for GDB on port 1234; the
+  console of the application is the terminal (Ctrl-a x quits). In another
+  terminal: `/opt/rtems/6/bin/arm-rtems6-gdb <bin>`, `target remote :1234`,
+  `break ...`, `continue`. `info threads` shows one thread per core.
+
+The script prints these commands, with the path of the binary, when it starts.
 
 ## Changing the patches
 

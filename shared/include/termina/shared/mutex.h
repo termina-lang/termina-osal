@@ -21,6 +21,9 @@ typedef struct {
     //! Mutex locking protocol.
     MutexProtocol protocol;
 
+    //! Core of the users of a Ceiling mutex
+    termina__core_t core;
+
 } termina__shared__mutex_t;
 
 #ifndef TERMINA__APP_CONFIG__MUTEXES

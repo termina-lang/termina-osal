@@ -28,6 +28,15 @@ bool test_partitioned_schedulers(void);
 void test_spin(const uint32_t loops);
 size_t test_opaque(const size_t value);
 void test_except_mark(void);
+void test_bench_mutex(const uint32_t mutex_id, const uint32_t ceiling,
+                      const uint32_t loops, const uint32_t tag);
+
+static void test_result(const bool ok, const uint32_t tag,
+                        const uint32_t expected, const uint32_t actual);
+
+#if defined(__rtems__) && defined(TEST_TRACE)
+static void test_trace_summary(void);
+#endif
 
 #define TEST_MAX_TAGS 128U
 
@@ -44,6 +53,7 @@ static volatile uint32_t test_except_core = TEST_NO_CORE;
 
 #include <rtems.h>
 #include <rtems/bspIo.h>
+#include <rtems/counter.h>
 
 #include <sys/cpuset.h>
 
@@ -64,11 +74,162 @@ RTEMS_INTERRUPT_LOCK_DEFINE(static, test_print_lock, "test print")
 #define TEST_CTX         rtems_interrupt_lock_context
 #define TEST_PRINT       printk
 
+#if defined(TEST_TRACE)
+
+/*
+ * Trace of the OSAL paths, built only by "run.sh -debug". run_test.sh then
+ * compiles with -DTEST_TRACE and links with -Wl,--wrap=<function> for each
+ * function below: the calls to it from other files of the build go first to
+ * __wrap_<function>, which records a TRACE line and calls the real function
+ * (__real_<function>). The OSAL itself does not change.
+ *
+ * A line:  TRACE t=<us since the first trace> c<core> <event> <details>
+ *
+ * Frequent events (locks) print only their first TEST_TRACE_BUDGET
+ * occurrences on each core (TRACE_BUDGET=<n> run.sh -debug changes it); the
+ * others always print. A lock that took longer than
+ * TEST_TRACE_WAIT_NS to acquire also counts as a *_wait event (another core
+ * or a lower priority held it). Each DONE line is followed by a summary of
+ * the counts so far.
+ *
+ * Nothing is printed while an irq lock or a mutex is held, so that the trace
+ * does not lengthen the critical sections it measures: the lock wrapper only
+ * notes how long the acquisition took, and the unlock wrapper prints one line
+ * for the pair once the lock is released. res_lock prints before the lock is
+ * taken, res_unlock after it is released.
+ */
+
+#include <termina.h>
+#include <termina/shared/exec.h>
+#include <termina/shared/lock.h>
+#include <termina/shared/mutex.h>
+#include <termina/shared/task.h>
+#include <termina/os/rtems/except.h>
+#include <termina/os/rtems/exec.h>
+#include <termina/os/rtems/task.h>
+
+#include <stdarg.h>
+
+#ifndef TEST_TRACE_BUDGET
+#define TEST_TRACE_BUDGET 10U
+#endif
+
+#ifndef TEST_TRACE_WAIT_NS
+#define TEST_TRACE_WAIT_NS 10000U
+#endif
+
+typedef enum {
+    TEST_TRACE_TASK_INIT,
+    TEST_TRACE_MOVE_SELF,
+    TEST_TRACE_MUTEX_INIT,
+    TEST_TRACE_IRQ_LOCK_INIT,
+    TEST_TRACE_RES_LOCK,
+    TEST_TRACE_RES_UNLOCK,
+    TEST_TRACE_IRQ_LOCK,
+    TEST_TRACE_IRQ_LOCK_WAIT,
+    TEST_TRACE_MUTEX_LOCK,
+    TEST_TRACE_MUTEX_LOCK_WAIT,
+    TEST_TRACE_RAISE_IRQ,
+    TEST_TRACE_QUIESCE,
+    TEST_TRACE_PARK,
+    TEST_TRACE_FATAL,
+    TEST_TRACE_KERNEL_FAILURE,
+    TEST_TRACE_EVENTS
+} test_trace_event_t;
+
+static const char * const test_trace_name[TEST_TRACE_EVENTS] = {
+    "task_init", "move_self", "mutex_init", "irq_lock_init",
+    "res_lock", "res_unlock", "irq_lock", "irq_lock_wait",
+    "mutex_lock", "mutex_lock_wait", "raise_irq",
+    "quiesce", "park", "fatal", "kernel_failure"
+};
+
+/* Events printed every time: initialization and fatal path */
+static const bool test_trace_always[TEST_TRACE_EVENTS] = {
+    true, true, true, true,
+    false, false, false, false,
+    false, false, false,
+    true, true, true, true
+};
+
+static uint32_t test_trace_count[TEST_TRACE_EVENTS];
+static uint32_t test_trace_printed[TEST_TRACE_EVENTS][TERMINA__APP_CONFIG__CORES];
+static uint32_t test_trace_max_ns[TEST_TRACE_EVENTS];
+static bool test_trace_started = false;
+static rtems_counter_ticks test_trace_t0;
+
+static uint32_t test_trace_ns(const rtems_counter_ticks from,
+                              const rtems_counter_ticks to) {
+    return (uint32_t)rtems_counter_ticks_to_nanoseconds(
+        rtems_counter_difference(to, from));
+}
+
+static void test_trace(const test_trace_event_t event, const uint32_t ns,
+                       const char * const format, ...) {
+
+    TEST_CTX ctx;
+    const rtems_counter_ticks now = rtems_counter_read();
+    const uint32_t core = rtems_scheduler_get_processor();
+
+    TEST_LOCK(ctx);
+    if (!test_trace_started) {
+        test_trace_started = true;
+        test_trace_t0 = now;
+    }
+    test_trace_count[event] = test_trace_count[event] + 1U;
+    if (ns > test_trace_max_ns[event]) {
+        test_trace_max_ns[event] = ns;
+    }
+    if (test_trace_always[event] || (test_trace_printed[event][core] < TEST_TRACE_BUDGET)) {
+        va_list args;
+        test_trace_printed[event][core] = test_trace_printed[event][core] + 1U;
+        printk("TRACE t=%u c%u %s ", (unsigned)(test_trace_ns(test_trace_t0, now) / 1000U),
+               (unsigned)core, test_trace_name[event]);
+        va_start(args, format);
+        (void)vprintk(format, args);
+        va_end(args);
+        printk("\n");
+    }
+    TEST_UNLOCK(ctx);
+
+}
+
+static void test_trace_summary(void) {
+
+    TEST_CTX ctx;
+
+    TEST_LOCK(ctx);
+    for (uint32_t e = 0U; e < (uint32_t)TEST_TRACE_EVENTS; e = e + 1U) {
+        if (test_trace_count[e] != 0U) {
+            uint32_t printed = 0U;
+            for (uint32_t c = 0U; c < TERMINA__APP_CONFIG__CORES; c = c + 1U) {
+                printed = printed + test_trace_printed[e][c];
+            }
+            printk("TRACE summary %s count=%u printed=%u max_ns=%u\n",
+                   test_trace_name[e], (unsigned)test_trace_count[e],
+                   (unsigned)printed, (unsigned)test_trace_max_ns[e]);
+        }
+    }
+    TEST_UNLOCK(ctx);
+
+}
+
+static const char * test_trace_status(const termina__error_code_t status) {
+    return (termina__error__none == status) ? "ok" : "error";
+}
+
+#endif /* TEST_TRACE */
+
 uint32_t test_core(void) {
     return rtems_scheduler_get_processor();
 }
 
 void test_raise_irq(const uint32_t n) {
+
+#if defined(TEST_TRACE)
+    test_trace(TEST_TRACE_RAISE_IRQ, 0U, "test interrupt %u (vector %u)", (unsigned)n,
+               (unsigned)(TEST_IRQ_FIRST + n));
+#endif
 
 #if __RTEMS_MAJOR__ >= 6
     /* Zynq: vector 61 + n, the interrupts of the programmable logic, which
@@ -136,8 +297,269 @@ void __wrap_termina__except__kernel_failure(const uint32_t source,
                                             const size_t code) {
 
     printk("LOG 910 %u\nLOG 911 %u\n", (unsigned)source, (unsigned)code);
+#if defined(TEST_TRACE)
+    test_trace(TEST_TRACE_KERNEL_FAILURE, 0U, "source=%u code=%u", (unsigned)source, (unsigned)code);
+#endif
 
     __real_termina__except__kernel_failure(source, code);
+
+}
+
+#if defined(TEST_TRACE)
+
+/* Acquisition time of each lock held, per core, printed at its release */
+static uint32_t test_trace_irq_wait_ns[TERMINA__APP_CONFIG__CORES][TERMINA__SHARED__IRQ_LOCK_TABLE_SIZE];
+static uint32_t test_trace_mutex_wait_ns[TERMINA__APP_CONFIG__CORES][TERMINA__SHARED__MUTEX_TABLE_SIZE];
+
+/* Prototypes of the wrappers and of the real functions they call */
+void __wrap_termina__os__task__init(const termina__id_t task_id,
+                                    termina__error_code_t * const status);
+void __real_termina__os__task__init(const termina__id_t task_id,
+                                    termina__error_code_t * const status);
+void __wrap_termina__os__mutex__init(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status);
+void __real_termina__os__mutex__init(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status);
+void __wrap_termina__os__irq_lock__init(const termina__id_t lock_id,
+                                        termina__error_code_t * const status);
+void __real_termina__os__irq_lock__init(const termina__id_t lock_id,
+                                        termina__error_code_t * const status);
+termina__lock_t __wrap_termina__resource__lock(const termina__active_entity_t * const owner,
+                                               const termina__resource_lock_type_t * const lock_type);
+termina__lock_t __real_termina__resource__lock(const termina__active_entity_t * const owner,
+                                               const termina__resource_lock_type_t * const lock_type);
+void __wrap_termina__resource__unlock(const termina__active_entity_t * const owner,
+                                      const termina__resource_lock_type_t * const lock_type,
+                                      const termina__lock_t lock);
+void __real_termina__resource__unlock(const termina__active_entity_t * const owner,
+                                      const termina__resource_lock_type_t * const lock_type,
+                                      const termina__lock_t lock);
+termina__lock_t __wrap_termina__os__irq_lock(const termina__id_t lock_id);
+termina__lock_t __real_termina__os__irq_lock(const termina__id_t lock_id);
+void __wrap_termina__os__irq_unlock(const termina__id_t lock_id, const termina__lock_t level);
+void __real_termina__os__irq_unlock(const termina__id_t lock_id, const termina__lock_t level);
+void __wrap_termina__os__mutex__lock(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status);
+void __real_termina__os__mutex__lock(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status);
+void __wrap_termina__os__mutex__unlock(const termina__id_t mutex_id,
+                                       termina__error_code_t * const status);
+void __real_termina__os__mutex__unlock(const termina__id_t mutex_id,
+                                       termina__error_code_t * const status);
+void __wrap_termina__os__exec__quiesce(void);
+void __real_termina__os__exec__quiesce(void);
+void __wrap_termina__rtems__except__fatal_extension(rtems_fatal_source source,
+                                                    bool always_set_to_false,
+                                                    rtems_fatal_code code);
+void __real_termina__rtems__except__fatal_extension(rtems_fatal_source source,
+                                                    bool always_set_to_false,
+                                                    rtems_fatal_code code);
+#if defined(RTEMS_SMP)
+void __wrap_termina__rtems__task__move_self(const termina__core_t core,
+                                            termina__error_code_t * const status);
+void __real_termina__rtems__task__move_self(const termina__core_t core,
+                                            termina__error_code_t * const status);
+_Noreturn void __wrap_termina__rtems__exec__park(void);
+_Noreturn void __real_termina__rtems__exec__park(void);
+#endif
+
+void __wrap_termina__os__task__init(const termina__id_t task_id,
+                                    termina__error_code_t * const status) {
+    const termina__shared__task_t * const task = termina__shared__task__get_task(task_id);
+    __real_termina__os__task__init(task_id, status);
+    test_trace(TEST_TRACE_TASK_INIT, 0U, "id=%u core=%u prio=%u -> %s",
+               (unsigned)task_id, (unsigned)task->core, (unsigned)task->priority,
+               test_trace_status(*status));
+}
+
+void __wrap_termina__os__mutex__init(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status) {
+    const termina__shared__mutex_t * const mutex = termina__shared__mutex__get_mutex(mutex_id);
+    __real_termina__os__mutex__init(mutex_id, status);
+    if (MutexProtocol__MrsP == mutex->protocol._variant) {
+        test_trace(TEST_TRACE_MUTEX_INIT, 0U, "id=%u MrsP ceiling[0]=%u ceiling[last]=%u -> %s",
+                   (unsigned)mutex_id, (unsigned)mutex->protocol.MrsP._0[0],
+                   (unsigned)mutex->protocol.MrsP._0[TERMINA__APP_CONFIG__CORES - 1U],
+                   test_trace_status(*status));
+    } else {
+        test_trace(TEST_TRACE_MUTEX_INIT, 0U, "id=%u Ceiling core=%u ceiling=%u -> %s",
+                   (unsigned)mutex_id, (unsigned)mutex->core,
+                   (unsigned)mutex->protocol.Ceiling._0, test_trace_status(*status));
+    }
+}
+
+void __wrap_termina__os__irq_lock__init(const termina__id_t lock_id,
+                                        termina__error_code_t * const status) {
+    __real_termina__os__irq_lock__init(lock_id, status);
+    test_trace(TEST_TRACE_IRQ_LOCK_INIT, 0U, "id=%u -> %s", (unsigned)lock_id,
+               test_trace_status(*status));
+}
+
+static void test_trace_resource(const test_trace_event_t event,
+                                const termina__active_entity_t * const owner,
+                                const termina__resource_lock_type_t * const lock_type) {
+    const bool task = (termina__active_entity__task == owner->type);
+    const unsigned owner_id = (unsigned)(task ? owner->task.task_id : owner->handler.handler_id);
+    if (termina__resource_lock_type__irq == lock_type->type) {
+        test_trace(event, 0U, "%s=%u irq_lock=%u", task ? "task" : "handler", owner_id,
+                   (unsigned)lock_type->irq.lock_id);
+    } else if (termina__resource_lock_type__mutex == lock_type->type) {
+        test_trace(event, 0U, "%s=%u mutex=%u", task ? "task" : "handler", owner_id,
+                   (unsigned)lock_type->mutex.mutex_id);
+    } else {
+        test_trace(event, 0U, "%s=%u no lock", task ? "task" : "handler", owner_id);
+    }
+}
+
+termina__lock_t __wrap_termina__resource__lock(const termina__active_entity_t * const owner,
+                                               const termina__resource_lock_type_t * const lock_type) {
+    test_trace_resource(TEST_TRACE_RES_LOCK, owner, lock_type);
+    return __real_termina__resource__lock(owner, lock_type);
+}
+
+void __wrap_termina__resource__unlock(const termina__active_entity_t * const owner,
+                                      const termina__resource_lock_type_t * const lock_type,
+                                      const termina__lock_t lock) {
+    __real_termina__resource__unlock(owner, lock_type, lock);
+    test_trace_resource(TEST_TRACE_RES_UNLOCK, owner, lock_type);
+}
+
+termina__lock_t __wrap_termina__os__irq_lock(const termina__id_t lock_id) {
+    const rtems_counter_ticks start = rtems_counter_read();
+    const termina__lock_t level = __real_termina__os__irq_lock(lock_id);
+    // Interrupts are disabled while the lock is held: the core cannot change
+    test_trace_irq_wait_ns[rtems_scheduler_get_processor()][lock_id] =
+        test_trace_ns(start, rtems_counter_read());
+    return level;
+}
+
+void __wrap_termina__os__irq_unlock(const termina__id_t lock_id, const termina__lock_t level) {
+    const uint32_t core = rtems_scheduler_get_processor();
+    const uint32_t ns = test_trace_irq_wait_ns[core][lock_id];
+    __real_termina__os__irq_unlock(lock_id, level);
+    test_trace(TEST_TRACE_IRQ_LOCK, ns, "id=%u acquired after %u ns, released",
+               (unsigned)lock_id, (unsigned)ns);
+    if (ns > TEST_TRACE_WAIT_NS) {
+        test_trace(TEST_TRACE_IRQ_LOCK_WAIT, ns, "id=%u waited %u ns", (unsigned)lock_id, (unsigned)ns);
+    }
+}
+
+void __wrap_termina__os__mutex__lock(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status) {
+    const rtems_counter_ticks start = rtems_counter_read();
+    __real_termina__os__mutex__lock(mutex_id, status);
+    const uint32_t ns = test_trace_ns(start, rtems_counter_read());
+    if (termina__error__none == *status) {
+        // A task keeps its core (partitioned scheduling) while it holds it
+        test_trace_mutex_wait_ns[rtems_scheduler_get_processor()][mutex_id] = ns;
+    } else {
+        test_trace(TEST_TRACE_MUTEX_LOCK, ns, "id=%u failed after %u ns", (unsigned)mutex_id,
+                   (unsigned)ns);
+    }
+}
+
+void __wrap_termina__os__mutex__unlock(const termina__id_t mutex_id,
+                                       termina__error_code_t * const status) {
+    const uint32_t core = rtems_scheduler_get_processor();
+    const uint32_t ns = test_trace_mutex_wait_ns[core][mutex_id];
+    __real_termina__os__mutex__unlock(mutex_id, status);
+    test_trace(TEST_TRACE_MUTEX_LOCK, ns, "id=%u acquired after %u ns, released -> %s",
+               (unsigned)mutex_id, (unsigned)ns, test_trace_status(*status));
+    if (ns > TEST_TRACE_WAIT_NS) {
+        test_trace(TEST_TRACE_MUTEX_LOCK_WAIT, ns, "id=%u waited %u ns", (unsigned)mutex_id, (unsigned)ns);
+    }
+}
+
+void __wrap_termina__os__exec__quiesce(void) {
+    test_trace(TEST_TRACE_QUIESCE, 0U, "enter");
+    __real_termina__os__exec__quiesce();
+    // Only the core that owns the quiesce gets here; the others park
+    test_trace(TEST_TRACE_QUIESCE, 0U, "this core runs alone");
+}
+
+void __wrap_termina__rtems__except__fatal_extension(rtems_fatal_source source,
+                                                    bool always_set_to_false,
+                                                    rtems_fatal_code code) {
+    test_trace(TEST_TRACE_FATAL, 0U, "source=%u code=%u", (unsigned)source, (unsigned)code);
+    __real_termina__rtems__except__fatal_extension(source, always_set_to_false, code);
+}
+
+#if defined(RTEMS_SMP)
+
+void __wrap_termina__rtems__task__move_self(const termina__core_t core,
+                                            termina__error_code_t * const status) {
+    test_trace(TEST_TRACE_MOVE_SELF, 0U, "to core %u", (unsigned)core);
+    __real_termina__rtems__task__move_self(core, status);
+    test_trace(TEST_TRACE_MOVE_SELF, 0U, "now on core %u -> %s",
+               (unsigned)rtems_scheduler_get_processor(), test_trace_status(*status));
+}
+
+_Noreturn void __wrap_termina__rtems__exec__park(void) {
+    test_trace(TEST_TRACE_PARK, 0U, "shut down by the quiesce of another core");
+    __real_termina__rtems__exec__park();
+}
+
+#endif
+
+#endif /* TEST_TRACE */
+
+#include <termina/shared/mutex.h>
+
+#ifndef TEST_BENCH_ROUNDS
+#define TEST_BENCH_ROUNDS 5U
+#endif
+
+/* Mutex id, ceiling, lock/unlock pairs per round and tag: see test.fin */
+void test_bench_mutex(const uint32_t mutex_id, const uint32_t ceiling,
+                      const uint32_t loops, const uint32_t tag) {
+
+    termina__error_code_t status = termina__error__none;
+    rtems_id scheduler;
+    rtems_task_priority base = 0U;
+    rtems_task_priority held = 0U;
+    rtems_task_priority after = 0U;
+    uint32_t min_ns = UINT32_MAX;
+    uint64_t sum_ns = 0U;
+    bool ok = (rtems_task_get_scheduler(RTEMS_SELF, &scheduler) == RTEMS_SUCCESSFUL)
+              && (rtems_task_get_priority(RTEMS_SELF, scheduler, &base) == RTEMS_SUCCESSFUL);
+
+    /* The holder runs at the ceiling on its own core, and back at its
+       priority after the release */
+    termina__os__mutex__lock(mutex_id, &status);
+    ok = ok && (termina__error__none == status)
+         && (rtems_task_get_priority(RTEMS_SELF, scheduler, &held) == RTEMS_SUCCESSFUL);
+    termina__os__mutex__unlock(mutex_id, &status);
+    ok = ok && (termina__error__none == status)
+         && (rtems_task_get_priority(RTEMS_SELF, scheduler, &after) == RTEMS_SUCCESSFUL)
+         && (ceiling == held) && (base == after);
+
+    /* The mean time of one pair in each round; a round with a clock tick in
+       it is slower, so the minimum is the cost of the pair alone */
+    for (uint32_t r = 0U; ok && (r < TEST_BENCH_ROUNDS); r = r + 1U) {
+        const rtems_counter_ticks start = rtems_counter_read();
+        for (uint32_t i = 0U; ok && (i < loops); i = i + 1U) {
+            termina__os__mutex__lock(mutex_id, &status);
+            ok = (termina__error__none == status);
+            termina__os__mutex__unlock(mutex_id, &status);
+            ok = ok && (termina__error__none == status);
+        }
+        const uint32_t ns = (uint32_t)(rtems_counter_ticks_to_nanoseconds(
+            rtems_counter_difference(rtems_counter_read(), start)) / loops);
+        min_ns = (ns < min_ns) ? ns : min_ns;
+        sum_ns = sum_ns + ns;
+    }
+
+    if (ok) {
+        TEST_CTX ctx;
+        TEST_LOCK(ctx);
+        printk("BENCH %u core=%u mutex=%u lock+unlock min=%u ns mean=%u ns (%u x %u pairs)\n",
+               (unsigned)tag, (unsigned)rtems_scheduler_get_processor(), (unsigned)mutex_id,
+               (unsigned)min_ns, (unsigned)(sum_ns / TEST_BENCH_ROUNDS),
+               (unsigned)TEST_BENCH_ROUNDS, (unsigned)loops);
+        TEST_UNLOCK(ctx);
+    }
+
+    test_result(ok, tag, ceiling, held);
 
 }
 
@@ -167,6 +589,14 @@ uint32_t test_processors(void) {
 
 bool test_partitioned_schedulers(void) {
     return true;
+}
+
+void test_bench_mutex(const uint32_t mutex_id, const uint32_t ceiling,
+                      const uint32_t loops, const uint32_t tag) {
+    (void)mutex_id;
+    (void)ceiling;
+    (void)loops;
+    (void)tag;
 }
 
 #endif
@@ -221,13 +651,23 @@ void test_log(const uint32_t tag, const uint32_t value) {
 void test_done(const uint32_t id) {
 
     TEST_CTX ctx;
+    bool first = false;
 
     TEST_LOCK(ctx);
     if ((id < TEST_MAX_TAGS) && !test_finished[id]) {
         test_finished[id] = true;
+        first = true;
         TEST_PRINT("DONE %u\n", (unsigned)id);
     }
     TEST_UNLOCK(ctx);
+
+#if defined(__rtems__) && defined(TEST_TRACE)
+    if (first) {
+        test_trace_summary();
+    }
+#else
+    (void)first;
+#endif
 
 }
 

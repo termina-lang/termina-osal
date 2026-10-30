@@ -27,22 +27,25 @@
  
      }
  
-@@ -124,6 +124,14 @@
+@@ -120,7 +120,16 @@
+     protocol._variant = MutexProtocol__Ceiling;
+     protocol.Ceiling._0 = 10;
  
- }
- 
+-    termina__mutex__init(system_entry__mutex_id, protocol, status);
++    termina__mutex__init(system_entry__mutex_id, protocol, system_entry__mutex_core,
++                         status);
++
++}
++
 +static void termina__app__init_irq_locks(termina__error_code_t * const status) {
 +    
 +    *status = termina__error__none;
 +
 +    termina__irq_lock__init(shared_counter__irq_lock_id, status);
-+
-+}
-+
- static void termina__app__init_msg_queues(termina__error_code_t * const status) {
-     
-     *status = termina__error__none;
-@@ -171,6 +179,7 @@
+ 
+ }
+ 
+@@ -171,6 +180,7 @@
  static void termina__app__enable_protection(void) {
      
      shared_counter._lock_type.type = termina__resource_lock_type__irq;
@@ -50,7 +53,7 @@
  
      system_entry._lock_type.type = termina__resource_lock_type__mutex;
      system_entry._lock_type.mutex.mutex_id = system_entry__mutex_id;
-@@ -191,6 +200,12 @@
+@@ -191,6 +201,12 @@
  
      }
  

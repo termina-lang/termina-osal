@@ -1,0 +1,36 @@
+import lib.test;
+
+// Spin between the read and the write of add, to make lost updates likely
+// when the lock does not exclude the other core
+constexpr COUNTER_RACE_SPIN : u32 = 50;
+
+interface ICounter {
+
+    procedure add(&mut self, amount : u32);
+    procedure get(&mut self, value : &mut u32);
+
+};
+
+resource class CCounter provides ICounter {
+
+    value : u32;
+
+    procedure add(&mut self, amount : u32) {
+
+        let old : u32 = self->value;
+        test_spin(COUNTER_RACE_SPIN);
+        self->value = old + amount;
+
+        return;
+
+    }
+
+    procedure get(&mut self, value : &mut u32) {
+
+        *value = self->value;
+
+        return;
+
+    }
+
+};

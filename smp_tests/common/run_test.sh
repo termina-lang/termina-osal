@@ -8,10 +8,24 @@
 #   CPUS       processors simulated by TSIM or QEMU
 #   SECONDS    run time: simulated on TSIM, real on QEMU and posix-gcc
 #   EXPECTED   file of expected lines, in TEST_DIR (default expected.txt)
+#   TRACE      1 to build with the trace of test_support.c (run.sh -debug):
+#              the TRACE lines also go to TEST_DIR/trace-<platform>-<CPUS>cpu.log
+#   TRACE_BUDGET  lines printed per frequent event and core (default 10)
+#   TRACE_WAIT_NS a lock taken after longer than this counts as a wait
+#                 (default 10000)
+#   CONSOLE    1 to start the simulator stopped, in this terminal, instead of
+#              running and checking the test (../console.sh)
+#   GDB        with CONSOLE on LEON3: wait for GDB on port GDB_PORT (default
+#              1234) instead of opening the console of TSIM (QEMU always
+#              waits for GDB)
+#   PROFILE    debug to build with -O0 -g3 instead of the profile of the
+#              generated Makefile
+#   SPARC_GDB  the GDB the console mode suggests for LEON3 (default RCC's)
+#   OSAL_DIR   the OSAL to build against (default the one holding smp_tests)
 #
 # The test passes when the output has no FAIL line and contains every line of
-# TEST_DIR/$EXPECTED. Build and run logs go to TEST_DIR/build-<platform>.log
-# and TEST_DIR/run-<platform>-<CPUS>cpu.log.
+# TEST_DIR/$EXPECTED; its BENCH lines are printed, not checked. Build and run
+# logs go to TEST_DIR/build-<platform>.log and TEST_DIR/run-<platform>-<CPUS>cpu.log.
 #
 # The number of cores the application is built for is not set here: the
 # (patched) generated Makefile sets TERMINA_CORES, as the transpiler will. So
@@ -28,23 +42,47 @@
 
 set -eu
 
-OSAL_DIR=$(cd "$(dirname "$0")/../.." && pwd)
+OSAL_DIR=${OSAL_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
 TSIM=${TSIM:-tsim-leon3}
 QEMU=${QEMU:-/opt/qemu/bin/qemu-system-arm}
 RTEMS6_BSP_BASE=${RTEMS6_BSP_BASE:-xilinx_zynq_a9_qemu}
 EXPECTED=${EXPECTED:-expected.txt}
+TRACE=${TRACE:-}
+
+# The OSAL functions the trace wraps (see test_support.c). The platforms only
+# append to CFLAGS and LDFLAGS, so the values given here through the
+# environment reach the compiler and the linker.
+TRACE_WRAPS="termina__os__task__init termina__rtems__task__move_self
+             termina__os__mutex__init termina__os__irq_lock__init
+             termina__resource__lock termina__resource__unlock
+             termina__os__irq_lock termina__os__irq_unlock
+             termina__os__mutex__lock termina__os__mutex__unlock
+             termina__os__exec__quiesce termina__rtems__exec__park
+             termina__rtems__except__fatal_extension"
 
 name="$(basename "$TEST_DIR") $PLATFORM"
 app=$TEST_DIR/smp_patch/build/$PLATFORM
 build_log=$TEST_DIR/build-$PLATFORM.log
 run_log=$TEST_DIR/run-$PLATFORM-${CPUS}cpu.log
+trace_log=$TEST_DIR/trace-$PLATFORM-${CPUS}cpu.log
+
+trace_cflags=
+trace_ldflags=
+if [ -n "$TRACE" ]; then
+    trace_cflags="-DTEST_TRACE${TRACE_BUDGET:+ -DTEST_TRACE_BUDGET=${TRACE_BUDGET}U}${TRACE_WAIT_NS:+ -DTEST_TRACE_WAIT_NS=${TRACE_WAIT_NS}U}"
+    for w in $TRACE_WRAPS; do
+        trace_ldflags="$trace_ldflags -Wl,--wrap=$w"
+    done
+fi
 
 echo "[$name] applying the patches"
 "$TEST_DIR/smp_patch/patch.sh" "$PLATFORM" > /dev/null
 
-echo "[$name] building smp_patch/build/$PLATFORM"
-if ! make -s -C "$app" PLATFORM="$PLATFORM" TERMINA_OSAL_DIR="$OSAL_DIR" \
-        RTEMS6_BSP_BASE="$RTEMS6_BSP_BASE" > "$build_log" 2>&1; then
+echo "[$name] building smp_patch/build/$PLATFORM${TRACE:+ with the trace}"
+if ! CFLAGS="$trace_cflags" LDFLAGS="$trace_ldflags" \
+        make -s -C "$app" PLATFORM="$PLATFORM" TERMINA_OSAL_DIR="$OSAL_DIR" \
+        RTEMS6_BSP_BASE="$RTEMS6_BSP_BASE" ${PROFILE:+TERMINA_PROFILE=$PROFILE} \
+        > "$build_log" 2>&1; then
     tail -30 "$build_log"
     echo "[$name] BUILD FAILED (log: $build_log)"
     exit 1
@@ -52,6 +90,54 @@ fi
 
 # The generated Makefile names the binary after the project
 bin=$app/bin/$(sed -n 's/^PROJECT_NAME:=//p' "$app/Makefile")
+
+# Console mode: the simulator, stopped, in this terminal; nothing is checked
+if [ -n "${CONSOLE:-}" ]; then
+    port=${GDB_PORT:-1234}
+    case $PLATFORM in
+        rtems5*)
+            if [ -n "${GDB:-}" ]; then
+                echo "[$name] TSIM waits for GDB on port $port, $CPUS processor(s). In another terminal:"
+                echo "    ${SPARC_GDB:-/opt/rcc/bin/sparc-gaisler-rtems5-gdb} $bin"
+                echo "    (RCC's GDB needs libncursesw.so.5; without it, gdb-multiarch works too)"
+                echo "    (gdb) target extended-remote :$port"
+                echo "    (gdb) load"
+                echo "    (gdb) break termina__app__init"
+                echo "    (gdb) continue"
+                $TSIM -numcpus "$CPUS" -gdb "$port" || true
+            else
+                cmds=$TEST_DIR/tsim.cmds
+                printf 'load %s\n' "$bin" > "$cmds"
+                echo "[$name] TSIM, $CPUS processor(s), the program loaded and stopped. At the tsim> prompt:"
+                echo "    bp termina__app__init       breakpoint at a function or address (bp: list them)"
+                echo "    run                         start the program from its entry point"
+                echo "    cont / step                 continue / execute one instruction"
+                echo "    bt / reg / hist             call stack / registers / last instructions"
+                echo "    cpu / cpu 1                 list the cores / select core 1"
+                echo "    help / quit                 all commands / leave"
+                $TSIM -numcpus "$CPUS" -c "$cmds" || true
+                rm -f "$cmds"
+            fi
+            ;;
+        rtems6*)
+            echo "[$name] QEMU, $CPUS processor(s), the program loaded and stopped at reset,"
+            echo "waiting for GDB on port $port. The console of the application is this"
+            echo "terminal (Ctrl-a x quits QEMU). In another terminal:"
+            echo "    /opt/rtems/6/bin/arm-rtems6-gdb $bin"
+            echo "    (gdb) target remote :$port"
+            echo "    (gdb) break termina__app__init"
+            echo "    (gdb) continue"
+            echo "    (gdb) info threads          one thread per core: thread 2 is core 1"
+            "$QEMU" -M xilinx-zynq-a9 -m 256M -smp "$CPUS" -nographic -no-reboot \
+                -net none -serial null -serial mon:stdio -kernel "$bin" \
+                -S -gdb tcp::"$port" || true
+            ;;
+        *)
+            echo "[$name] a native program: debug it with gdb $bin"
+            ;;
+    esac
+    exit 0
+fi
 
 case $PLATFORM in
     rtems5*)
@@ -74,6 +160,14 @@ case $PLATFORM in
         timeout "$SECONDS" "$bin" > "$run_log" 2>&1 || true
         ;;
 esac
+
+if [ -n "$TRACE" ]; then
+    tr -d '\r' < "$run_log" | grep '^TRACE ' > "$trace_log" || true
+    echo "[$name] trace: $trace_log ($(wc -l < "$trace_log") lines)"
+fi
+
+# Timings of test_bench_* (smp_mutex_ceiling), shown as they are
+tr -d '\r' < "$run_log" | grep '^BENCH ' | sed "s/^/[$name] /" || true
 
 # Lines of the test protocol only, without the carriage returns of the console
 result=$(tr -d '\r' < "$run_log" | grep -E '^(PASS|FAIL|LOG|DONE) ' || true)

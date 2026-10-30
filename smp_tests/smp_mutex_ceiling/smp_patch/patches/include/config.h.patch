@@ -1,0 +1,40 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -13,11 +13,19 @@
+ #define res_0__mutex_id 0
+ #define res_1__mutex_id 1
+ 
++#define res_0__mutex_core 0
++#define res_1__mutex_core 1
++
+ #define bench_0_task__task_id 0
+ #define bench_1_task__task_id 1
+ #define user_0_task__task_id 2
+ #define user_1_task__task_id 3
+ 
++#define bench_0_task__core 0
++#define bench_1_task__core 1
++#define user_0_task__core 0
++#define user_1_task__core 1
++
+ #define user_1_task__task_msg_queue_id 0
+ #define user_0_task__task_msg_queue_id 1
+ #define bench_1_task__task_msg_queue_id 2
+@@ -32,6 +40,8 @@
+ #define user_0_timer__timer_id 2
+ #define user_1_timer__timer_id 3
+ 
++#define TERMINA__APP_CONFIG__CORES 2
++
+ #define TERMINA__APP_CONFIG__POOLS 0
+ 
+ #define TERMINA__APP_CONFIG__TASKS 4
+@@ -40,6 +50,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 2
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 0
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 8
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

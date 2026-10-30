@@ -1,0 +1,57 @@
+--- termina/build/main.c
++++ smp_patch/build/main.c
+@@ -12,7 +12,7 @@
+     bench_0_task._task_msg_queue_id = bench_0_task__task_msg_queue_id;
+ 
+     termina__task__init(bench_0_task__task_id, 20, 4096U,
+-                        &termina__task_entry__CBench, &bench_0_task, status);
++                        &termina__task_entry__CBench, &bench_0_task, bench_0_task__core, status);
+ 
+     if (termina__error__none == *status) {
+         
+@@ -22,7 +22,7 @@
+ 
+         termina__task__init(bench_1_task__task_id, 21, 4096U,
+                             &termina__task_entry__CBench, &bench_1_task,
+-                            status);
++                            bench_1_task__core, status);
+ 
+     }
+ 
+@@ -33,7 +33,7 @@
+         user_0_task._task_msg_queue_id = user_0_task__task_msg_queue_id;
+ 
+         termina__task__init(user_0_task__task_id, 10, 4096U,
+-                            &termina__task_entry__CUser, &user_0_task, status);
++                            &termina__task_entry__CUser, &user_0_task, user_0_task__core, status);
+ 
+     }
+ 
+@@ -44,7 +44,7 @@
+         user_1_task._task_msg_queue_id = user_1_task__task_msg_queue_id;
+ 
+         termina__task__init(user_1_task__task_id, 11, 4096U,
+-                            &termina__task_entry__CUser, &user_1_task, status);
++                            &termina__task_entry__CUser, &user_1_task, user_1_task__core, status);
+ 
+     }
+ 
+@@ -126,14 +126,16 @@
+     protocol._variant = MutexProtocol__Ceiling;
+     protocol.Ceiling._0 = 10;
+ 
+-    termina__mutex__init(res_0__mutex_id, protocol, status);
++    termina__mutex__init(res_0__mutex_id, protocol, res_0__mutex_core,
++                         status);
+ 
+     if (termina__error__none == *status) {
+         
+         protocol._variant = MutexProtocol__Ceiling;
+         protocol.Ceiling._0 = 11;
+ 
+-        termina__mutex__init(res_1__mutex_id, protocol, status);
++        termina__mutex__init(res_1__mutex_id, protocol, res_1__mutex_core,
++                             status);
+ 
+     }
+ 

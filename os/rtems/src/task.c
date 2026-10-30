@@ -55,6 +55,42 @@ static rtems_task termina__rtems__task__entry (rtems_task_argument arg) {
 
 }
 
+#if defined(RTEMS_SMP)
+
+void termina__rtems__task__move_self(const termina__core_t core,
+                                     termina__error_code_t * const status) {
+
+    rtems_id scheduler_id;
+    rtems_task_priority priority;
+
+    *status = termina__error__none;
+
+    // The priority is kept: RTEMS_CURRENT_PRIORITY only reads it. The task
+    // moves before rtems_task_set_scheduler returns, so it continues on core.
+    if (rtems_scheduler_ident_by_processor(core, &scheduler_id) != RTEMS_SUCCESSFUL) {
+
+        *status = termina__error__os_failure;
+
+    } else if (rtems_task_set_priority(RTEMS_SELF, RTEMS_CURRENT_PRIORITY, &priority)
+               != RTEMS_SUCCESSFUL) {
+
+        *status = termina__error__os_failure;
+
+    } else if (rtems_task_set_scheduler(RTEMS_SELF, scheduler_id, priority)
+               != RTEMS_SUCCESSFUL) {
+
+        *status = termina__error__os_failure;
+
+    } else if (rtems_scheduler_get_processor() != core) {
+
+        *status = termina__error__os_failure;
+
+    }
+
+}
+
+#endif
+
 void termina__os__task__init(const termina__id_t task_id,
                              termina__error_code_t * const status) {
 

@@ -1,0 +1,44 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -15,6 +15,9 @@
+ #define local_res__mutex_id 0
+ #define shared_res__mutex_id 1
+ 
++#define local_res__mutex_core 1
++#define shared_res__mutex_core 0
++
+ #define local_a_task__task_id 0
+ #define local_b_task__task_id 1
+ #define local_checker_task__task_id 2
+@@ -22,6 +25,13 @@
+ #define shared_b_task__task_id 4
+ #define shared_checker_task__task_id 5
+ 
++#define local_a_task__core 1
++#define local_b_task__core 1
++#define local_checker_task__core 1
++#define shared_a_task__core 0
++#define shared_b_task__core 1
++#define shared_checker_task__core 0
++
+ #define shared_checker_task__task_msg_queue_id 0
+ #define shared_b_task__task_msg_queue_id 1
+ #define shared_a_task__task_msg_queue_id 2
+@@ -42,6 +52,8 @@
+ #define shared_b_timer__timer_id 4
+ #define shared_checker_timer__timer_id 5
+ 
++#define TERMINA__APP_CONFIG__CORES 2
++
+ #define TERMINA__APP_CONFIG__POOLS 0
+ 
+ #define TERMINA__APP_CONFIG__TASKS 6
+@@ -50,6 +62,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 2
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 0
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 12
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

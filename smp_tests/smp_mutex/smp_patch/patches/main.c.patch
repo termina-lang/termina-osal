@@ -1,0 +1,78 @@
+--- termina/build/main.c
++++ smp_patch/build/main.c
+@@ -12,7 +12,7 @@
+     local_a_task._task_msg_queue_id = local_a_task__task_msg_queue_id;
+ 
+     termina__task__init(local_a_task__task_id, 10, 4096U,
+-                        &termina__task_entry__CAdder, &local_a_task, status);
++                        &termina__task_entry__CAdder, &local_a_task, local_a_task__core, status);
+ 
+     if (termina__error__none == *status) {
+         
+@@ -22,7 +22,7 @@
+ 
+         termina__task__init(local_b_task__task_id, 20, 4096U,
+                             &termina__task_entry__CAdder, &local_b_task,
+-                            status);
++                            local_b_task__core, status);
+ 
+     }
+ 
+@@ -34,7 +34,7 @@
+ 
+         termina__task__init(local_checker_task__task_id, 50, 4096U,
+                             &termina__task_entry__CChecker, &local_checker_task,
+-                            status);
++                            local_checker_task__core, status);
+ 
+     }
+ 
+@@ -46,7 +46,7 @@
+ 
+         termina__task__init(shared_a_task__task_id, 30, 4096U,
+                             &termina__task_entry__CAdder, &shared_a_task,
+-                            status);
++                            shared_a_task__core, status);
+ 
+     }
+ 
+@@ -58,7 +58,7 @@
+ 
+         termina__task__init(shared_b_task__task_id, 40, 4096U,
+                             &termina__task_entry__CAdder, &shared_b_task,
+-                            status);
++                            shared_b_task__core, status);
+ 
+     }
+ 
+@@ -70,7 +70,7 @@
+ 
+         termina__task__init(shared_checker_task__task_id, 60, 4096U,
+                             &termina__task_entry__CChecker,
+-                            &shared_checker_task, status);
++                            &shared_checker_task, shared_checker_task__core, status);
+ 
+     }
+ 
+@@ -184,14 +184,17 @@
+     protocol._variant = MutexProtocol__Ceiling;
+     protocol.Ceiling._0 = 10;
+ 
+-    termina__mutex__init(local_res__mutex_id, protocol, status);
++    termina__mutex__init(local_res__mutex_id, protocol, local_res__mutex_core,
++                         status);
+ 
+     if (termina__error__none == *status) {
+         
+-        protocol._variant = MutexProtocol__Ceiling;
+-        protocol.Ceiling._0 = 30;
++        protocol._variant = MutexProtocol__MrsP;
++        protocol.MrsP._0[0] = 30;
++        protocol.MrsP._0[1] = 40;
+ 
+-        termina__mutex__init(shared_res__mutex_id, protocol, status);
++        termina__mutex__init(shared_res__mutex_id, protocol, shared_res__mutex_core,
++                             status);
+ 
+     }
+ 

@@ -71,8 +71,16 @@
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2)
 #elif (TERMINA__APP_CONFIG__CORES == 4U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3)
+#elif (TERMINA__APP_CONFIG__CORES == 5U)
+#define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4)
+#elif (TERMINA__APP_CONFIG__CORES == 6U)
+#define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4) X(5)
+#elif (TERMINA__APP_CONFIG__CORES == 7U)
+#define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6)
+#elif (TERMINA__APP_CONFIG__CORES == 8U)
+#define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(7)
 #else
-#error "The RTEMS back-end supports up to 4 cores"
+#error "The RTEMS back-end supports up to 8 cores"
 #endif
 
 TERMINA__RTEMS__FOR_EACH_CORE(TERMINA__RTEMS__CORE_INSTANCE)

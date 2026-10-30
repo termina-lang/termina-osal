@@ -6,10 +6,11 @@ transpiler, created by ../tbuild.sh) to build/<platform> and applies the
 patches below, the same for every platform. They add what the transpiler must
 generate for the OSAL with interrupt locks identified by an id (plan step 3,
 "locks"), the number of cores every application now declares (plan step
-4, changes 6 and 7) and the core of each task (plan step 5, changes 8 and 9):
+4, changes 6 and 7), the core of each task (plan step 5, changes 8 and 9)
+and the core of each mutex (plan step 9, change 10):
 
-    patches/include/config.h.patch    changes 1, 2, 6 and 8
-    patches/main.c.patch              changes 3, 4, 5 and 9
+    patches/include/config.h.patch    changes 1, 2, 6, 8 and 10
+    patches/main.c.patch              changes 3, 4, 5, 9 and 10
     patches/Makefile.patch            change 7
 
 The patches themselves show the exact lines (+ added, - removed).
@@ -124,6 +125,18 @@ single core. smp_irq_lock_2cores is this test with adder_b_task on core 1.
 
 In termina__app__init_tasks, every call gets <task>__core as the argument
 just before status.
+
+
+10. config.h and main.c: the core of each mutex
+-----------------------------------------------
+
+    #define system_entry__mutex_core 0
+
+    termina__mutex__init(system_entry__mutex_id, protocol, system_entry__mutex_core,
+                         status);
+
+After the mutex ids, and as the argument just before status. system_entry
+stays a Ceiling mutex: every user is on core 0.
 
 
 Not part of the transpiler output

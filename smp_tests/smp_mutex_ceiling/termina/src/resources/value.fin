@@ -1,0 +1,19 @@
+interface IValue {
+
+    procedure get(&mut self, value : &mut u32);
+
+};
+
+resource class CValue provides IValue {
+
+    value : u32;
+
+    procedure get(&mut self, value : &mut u32) {
+
+        *value = self->value;
+
+        return;
+
+    }
+
+};

@@ -1,10 +1,17 @@
 #!/bin/sh
-# ./run.sh [<platform>]  Applies the patches, builds smp_patch/build/<platform>
+# ./run.sh [-debug] [<platform>]  Applies the patches, builds smp_patch/build/<platform>
 # (2 cores) against this OSAL and runs it twice (TSIM for LEON3, QEMU for
 # Zynq): with 2 processors it must boot (expected.txt), with 1 it must stop
 # at boot because a core is missing (expected-missing-core.txt). Without a
 # platform: every platform below.
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)
+# -debug: build with the trace of the OSAL paths (common/test_support.c)
+if [ "${1:-}" = "-debug" ]; then
+    TRACE=1
+    shift
+fi
+TRACE=${TRACE:-}
+export TRACE
 PLATFORMS="rtems5-leon3sf-nexysa7 rtems6-zynq7000-pynqz2"
 SECONDS=3
 export TEST_DIR SECONDS
