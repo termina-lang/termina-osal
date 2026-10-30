@@ -1,0 +1,36 @@
+import lib.test;
+
+constexpr FAULTY_CORE : u32 = 0;
+// Round in which faulty_task tells heartbeat_task to start, and round in which
+// it raises the exception, two periods later
+constexpr GO_ROUND : u32 = 24;
+constexpr FAULT_ROUND : u32 = 25;
+
+task class CFaulty {
+
+    rounds : u32;
+    timer : sink TimeVal triggers tick;
+    go_out : out u32;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, FAULTY_CORE, 50);
+
+        // The way this run ends: TEST_FATAL_CASE, see run.sh
+        if self->rounds == FAULT_ROUND {
+            test_fatal_raise();
+        }
+
+        self->rounds = self->rounds + 1;
+
+        if self->rounds == GO_ROUND {
+            self->go_out.send(self->rounds);
+        }
+
+        return status;
+
+    }
+
+};

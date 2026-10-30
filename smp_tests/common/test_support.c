@@ -30,6 +30,9 @@ size_t test_opaque(const size_t value);
 void test_except_mark(void);
 void test_bench_mutex(const uint32_t mutex_id, const uint32_t ceiling,
                       const uint32_t loops, const uint32_t tag);
+void test_fatal_raise(void);
+void test_fatal_peer(void);
+void test_fatal_handler(void);
 
 static void test_result(const bool ok, const uint32_t tag,
                         const uint32_t expected, const uint32_t actual);
@@ -359,6 +362,8 @@ void __wrap_termina__rtems__task__move_self(const termina__core_t core,
                                             termina__error_code_t * const status);
 void __real_termina__rtems__task__move_self(const termina__core_t core,
                                             termina__error_code_t * const status);
+void __wrap_termina__rtems__exec__mark_parked(void);
+void __real_termina__rtems__exec__mark_parked(void);
 _Noreturn void __wrap_termina__rtems__exec__park(void);
 _Noreturn void __real_termina__rtems__exec__park(void);
 #endif
@@ -366,6 +371,11 @@ _Noreturn void __real_termina__rtems__exec__park(void);
 void __wrap_termina__os__task__init(const termina__id_t task_id,
                                     termina__error_code_t * const status) {
     const termina__shared__task_t * const task = termina__shared__task__get_task(task_id);
+#if defined(TEST_FATAL_CASE) && (TEST_FATAL_CASE == 9)
+    // smp_fatal: the initialization fails, so main.c ends the system
+    *status = termina__error__os_failure;
+    return;
+#endif
     __real_termina__os__task__init(task_id, status);
     test_trace(TEST_TRACE_TASK_INIT, 0U, "id=%u core=%u prio=%u -> %s",
                (unsigned)task_id, (unsigned)task->core, (unsigned)task->priority,
@@ -480,7 +490,27 @@ void __wrap_termina__os__exec__quiesce(void) {
 void __wrap_termina__rtems__except__fatal_extension(rtems_fatal_source source,
                                                     bool always_set_to_false,
                                                     rtems_fatal_code code) {
-    test_trace(TEST_TRACE_FATAL, 0U, "source=%u code=%u", (unsigned)source, (unsigned)code);
+#if defined(TEST_FATAL_CASE)
+    // smp_fatal: the prints below take milliseconds on a real UART, and RTEMS 5
+    // enters here with interrupts on: a timer would raise another exception
+    // before the fatal extension starts
+    rtems_interrupt_level level;
+    rtems_interrupt_local_disable(level);
+    (void)level;
+    // Nothing from the cores that stop, it would mix with the print
+    // of the BSP that the test checks
+    if (RTEMS_FATAL_SOURCE_SMP != source)
+#endif
+    {
+        test_trace(TEST_TRACE_FATAL, 0U, "source=%u code=%u", (unsigned)source, (unsigned)code);
+    }
+    // smp_fatal: what each pass gets, the last one is what the BSP gets
+    if (RTEMS_FATAL_SOURCE_SMP != source) {
+        static uint32_t passes;
+        passes = passes + 1U;
+        printk("LOG 920 %u\nLOG 921 %u\nLOG 922 %u\n", (unsigned)source,
+               (unsigned)code, (unsigned)passes);
+    }
     __real_termina__rtems__except__fatal_extension(source, always_set_to_false, code);
 }
 
@@ -494,8 +524,15 @@ void __wrap_termina__rtems__task__move_self(const termina__core_t core,
                (unsigned)rtems_scheduler_get_processor(), test_trace_status(*status));
 }
 
-_Noreturn void __wrap_termina__rtems__exec__park(void) {
+void __wrap_termina__rtems__exec__mark_parked(void) {
+#if !defined(TEST_FATAL_CASE)
     test_trace(TEST_TRACE_PARK, 0U, "shut down by the quiesce of another core");
+#endif
+    __real_termina__rtems__exec__mark_parked();
+}
+
+_Noreturn void __wrap_termina__rtems__exec__park(void) {
+    test_trace(TEST_TRACE_PARK, 0U, "lost the quiesce to another core");
     __real_termina__rtems__exec__park();
 }
 
@@ -690,3 +727,133 @@ void test_except_mark(void) {
     TEST_UNLOCK(ctx);
 
 }
+
+#if defined(__rtems__)
+
+/*
+ * smp_fatal: the ways the system ends, TEST_FATAL_CASE in smp_fatal/run.sh.
+ */
+
+#include <termina.h>
+#include <termina/shared/except.h>
+#include <termina/os/rtems/except.h>
+
+#include <rtems/score/percpu.h>
+
+#ifndef TEST_FATAL_CASE
+#define TEST_FATAL_CASE 0
+#endif
+
+/* The two cores of the cases with two failures */
+static volatile bool test_fatal_peer_ready = false;
+static volatile bool test_fatal_go = false;
+
+static void test_fatal_trap(void) {
+#if defined(__sparc__)
+    __asm__ __volatile__ ("unimp 0");
+#else
+    __asm__ __volatile__ ("udf #0");
+#endif
+}
+
+static void test_fatal_case(void) {
+
+    const bool first_core = (0U == test_core());
+
+    switch (TEST_FATAL_CASE) {
+    case 2:
+        test_fatal_trap();
+        break;
+    case 3:
+        rtems_fatal(INTERNAL_ERROR_CORE, INTERNAL_ERROR_THREAD_EXITTED);
+        break;
+    case 4:
+        termina__rtems__except__stack_overflow(_Thread_Get_executing(), false);
+        break;
+    case 6:
+        // No handler registered
+        system_except.connection.handler_action = NULL;
+        termina__except__division_by_zero(0U);
+        break;
+    case 7:
+        if (first_core) {
+            termina__except__division_by_zero(0U);
+        } else {
+            termina__except__arithmetic_overflow(0U);
+        }
+        break;
+    case 8:
+        rtems_fatal(INTERNAL_ERROR_CORE,
+                    first_core ? INTERNAL_ERROR_THREAD_EXITTED : INTERNAL_ERROR_INVALID_NODE);
+        break;
+    case 11: {
+        // With its interrupts on, an RTEMS 5 core still takes them while the
+        // BSP waits, and a timer of this test would raise an exception
+        rtems_interrupt_level level;
+        rtems_interrupt_local_disable(level);
+        (void)level;
+        rtems_fatal(RTEMS_FATAL_SOURCE_EXIT, 3U);
+        break;
+    }
+    default:
+        termina__except__division_by_zero(0U);
+        break;
+    }
+
+}
+
+void test_fatal_raise(void) {
+
+    if ((7 == TEST_FATAL_CASE) || (8 == TEST_FATAL_CASE)) {
+        while (!test_fatal_peer_ready) {
+        }
+        test_fatal_go = true;
+    }
+
+    test_fatal_case();
+
+}
+
+void test_fatal_peer(void) {
+
+    // Nothing quiesces this case, so core 1 must not print over the BSP
+    if (11 == TEST_FATAL_CASE) {
+        for (;;) {
+        }
+    }
+
+    if ((7 == TEST_FATAL_CASE) || (8 == TEST_FATAL_CASE)) {
+        test_fatal_peer_ready = true;
+        while (!test_fatal_go) {
+        }
+        test_fatal_case();
+    }
+
+}
+
+void test_fatal_handler(void) {
+
+    static uint32_t runs;
+
+    runs = runs + 1U;
+    test_check(1U == runs, 52U);
+
+    // A failure of the handler itself
+    if (5 == TEST_FATAL_CASE) {
+        test_fatal_trap();
+    }
+
+}
+
+#else
+
+void test_fatal_raise(void) {
+}
+
+void test_fatal_peer(void) {
+}
+
+void test_fatal_handler(void) {
+}
+
+#endif

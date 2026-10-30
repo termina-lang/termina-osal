@@ -22,6 +22,9 @@
 #              generated Makefile
 #   SPARC_GDB  the GDB the console mode suggests for LEON3 (default RCC's)
 #   OSAL_DIR   the OSAL to build against (default the one holding smp_tests)
+#   TEST_CFLAGS  more options for the compiler
+#   TSIM_AFTER   TSIM commands run after the test, one per line, with their
+#                output in the run log
 #
 # The test passes when the output has no FAIL line and contains every line of
 # TEST_DIR/$EXPECTED; its BENCH lines are printed, not checked. Build and run
@@ -58,6 +61,7 @@ TRACE_WRAPS="termina__os__task__init termina__rtems__task__move_self
              termina__os__irq_lock termina__os__irq_unlock
              termina__os__mutex__lock termina__os__mutex__unlock
              termina__os__exec__quiesce termina__rtems__exec__park
+             termina__rtems__exec__mark_parked
              termina__rtems__except__fatal_extension"
 
 name="$(basename "$TEST_DIR") $PLATFORM"
@@ -79,7 +83,7 @@ echo "[$name] applying the patches"
 "$TEST_DIR/smp_patch/patch.sh" "$PLATFORM" > /dev/null
 
 echo "[$name] building smp_patch/build/$PLATFORM${TRACE:+ with the trace}"
-if ! CFLAGS="$trace_cflags" LDFLAGS="$trace_ldflags" \
+if ! CFLAGS="$trace_cflags ${TEST_CFLAGS:-}" LDFLAGS="$trace_ldflags" \
         make -s -C "$app" PLATFORM="$PLATFORM" TERMINA_OSAL_DIR="$OSAL_DIR" \
         RTEMS6_BSP_BASE="$RTEMS6_BSP_BASE" ${PROFILE:+TERMINA_PROFILE=$PROFILE} \
         > "$build_log" 2>&1; then
@@ -143,7 +147,7 @@ case $PLATFORM in
     rtems5*)
         echo "[$name] running on TSIM, $CPUS processor(s), $SECONDS s"
         cmds=$TEST_DIR/tsim.cmds
-        printf 'load %s\nrun 0x40000000 %s s\nquit\n' "$bin" "$SECONDS" > "$cmds"
+        printf 'load %s\nrun 0x40000000 %s s\n%s\nquit\n' "$bin" "$SECONDS" "${TSIM_AFTER:-}" > "$cmds"
         $TSIM -numcpus "$CPUS" -c "$cmds" > "$run_log" 2>&1 || true
         rm -f "$cmds"
         ;;

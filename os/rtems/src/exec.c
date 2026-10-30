@@ -27,7 +27,7 @@ static atomic_uint_least32_t termina__rtems__exec__quiesce_owner = TERMINA__RTEM
 //! One bit per core that has parked
 static atomic_uint_least32_t termina__rtems__exec__parked_cores = 0U;
 
-_Noreturn void termina__rtems__exec__park(void) {
+void termina__rtems__exec__mark_parked(void) {
 
     rtems_interrupt_level level;
 
@@ -36,6 +36,12 @@ _Noreturn void termina__rtems__exec__park(void) {
 
     (void) atomic_fetch_or(&termina__rtems__exec__parked_cores,
                            (uint_least32_t)1U << rtems_scheduler_get_processor());
+
+}
+
+_Noreturn void termina__rtems__exec__park(void) {
+
+    termina__rtems__exec__mark_parked();
 
     for (;;) {
     }
@@ -63,7 +69,7 @@ void termina__os__exec__quiesce(void) {
                                        &owner, self)) {
 
         // This core is the first: the other cores take the shutdown request in
-        // their fatal extension, which parks them
+        // their fatal extension, which marks them as parked
         const uint_least32_t others =
             (((uint_least32_t)1U << rtems_scheduler_get_processor_maximum()) - 1U)
             & ~((uint_least32_t)1U << self);

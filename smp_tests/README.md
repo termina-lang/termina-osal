@@ -43,6 +43,7 @@ smp_tests/
 | `smp_irq_lock_2cores` | tasks on cores (step 5) | `smp_irq_lock` with one adder on core 1: the irq lock must exclude the other core, or the total is wrong |
 | `smp_except` | quiesce (step 6) | an exception on core 0 while core 1 logs on its own: core 1 must stop before the `system_except` handler runs (no `FAIL 999`) |
 | `smp_except_lock` | quiesce (step 6) | the exception is raised inside an irq-locked procedure while core 1 spins on that lock: the quiesce must stop waiting after its time limit, so the handler still runs (`DONE 9`) |
+| `smp_fatal` | exception end | one build per way of ending (Termina exception, trap, kernel error, stack overflow, fault in the handler, no handler, two cores failing at once, failed initialization, debug stop, exit): the handler runs at most once, and RTEMS finishes with the expected fatal source and code |
 | `smp_mutex` | mutexes (step 9) | a Ceiling mutex used only on core 1 and an MrsP mutex used from both cores; each counter must reach its exact total |
 | `smp_mutex_ceiling` | mutexes (step 9) | one Ceiling mutex per core: the holder must run at the ceiling and get its priority back; prints the time of a lock/unlock pair (`BENCH`) |
 
@@ -148,6 +149,23 @@ its `CPUS` (2 when it has none). `-O0` builds with `-O0 -g3`
   `break ...`, `continue`. `info threads` shows one thread per core.
 
 The script prints these commands, with the path of the binary, when it starts.
+
+## Following how the system ends
+
+```sh
+./trace.sh leon3 trap        # one case on TSIM
+./trace.sh zynq 3            # by number, on QEMU and GDB
+./trace.sh board all         # every case on the Nexys A7, through GRMON
+```
+
+`trace.sh <leon3|zynq|board> <case|all>` builds a case of `smp_fatal`, sets a
+breakpoint on each function of the exception path and writes down every hit
+with its core (`c0 <function>`), the console lines of the test, where core 1
+ended and the fatal cause. The cases are the `CASES` of `smp_fatal/run.sh`. Each
+trace goes to `smp_fatal/trace-flow-<target>-<name>.log`.
+
+For `board`, only one GRMON can use the JTAG link. `ddr2delay scan` runs first,
+because the memory does not work without it after the board is programmed.
 
 ## Changing the patches
 

@@ -19,10 +19,10 @@ void termina__except__init_emitter(const termina__id_t emitter_id,
  * \brief Raises an exception, which is the one path every exception takes.
  *
  * The handler of the application runs when one is registered, and the system
- * reboots afterwards either way: the exceptions this runtime raises are the
- * ones it cannot recover from, so the handler records the cause and the system
- * restarts. Every back-end behaves the same, and what is left of the operating
- * system is the quiesce, which stops whatever could run in the middle.
+ * ends afterwards either way: the exceptions this runtime raises are the ones
+ * it cannot recover from, so the handler records the cause and
+ * termina__exec__reboot ends the system the way its platform does. The quiesce
+ * stops whatever could run in the middle.
  */
 static _Noreturn void termina__shared__except__raise(const Exception except) {
 
@@ -34,6 +34,8 @@ static _Noreturn void termina__shared__except__raise(const Exception except) {
     static _Bool servicing = false;
 
     termina__os__exec__quiesce();
+
+    termina__os__except__set_cause(except._variant);
 
     if ((NULL != system_except.connection.handler_action) && (!servicing)) {
 

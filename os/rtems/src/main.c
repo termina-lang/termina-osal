@@ -2,6 +2,7 @@
 #include <rtems.h>
 
 #include <termina.h>
+#include <termina/shared/exec.h>
 #include <termina/os/rtems/except.h>
 
 #define TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER CONFIGURE_MESSAGE_BUFFERS_FOR_QUEUE
@@ -106,6 +107,9 @@ rtems_task Init(rtems_task_argument _ignored) {
     termina__app__init(&status);
 
     if (termina__error__none != status) {
+
+        // As in any exception: the tasks already started stop before the end
+        termina__os__exec__quiesce();
 
         termina__exec__reboot();
 

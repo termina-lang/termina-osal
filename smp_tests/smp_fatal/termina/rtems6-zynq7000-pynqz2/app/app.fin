@@ -1,0 +1,40 @@
+// smp_fatal: every way the system can end. TEST_FATAL_CASE, set by run.sh,
+// picks what faulty_task does at FAULT_ROUND (test_fatal_raise in
+// common/test_support.c): RTEMS must finish as it would on its own, with the
+// expected fatal source and code, and the handler must run at most once.
+//
+// Step: exception end. The cores are added by the patches (smp_patch/changes.txt):
+//   faulty_task     core 0
+//   heartbeat_task  core 1
+// faulty_task starts the heartbeat through go_channel two periods before the
+// exception, so that core 1 is busy when it is raised.
+//
+// Platform: rtems6-zynq7000-pynqz2. The copy for the other platform is
+// identical: this application uses no interrupt.
+import tasks.faulty;
+import tasks.heartbeat;
+import handlers.fault;
+
+emitter faulty_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 20000 }
+};
+
+channel go_channel : MsgQueue<u32; 1>;
+
+handler fault_handler : CFault = {
+    count = 0,
+    fault_in <- system_except
+};
+
+#[priority(10)]
+task faulty_task : CFaulty = {
+    rounds = 0,
+    timer <- faulty_timer,
+    go_out -> go_channel
+};
+
+#[priority(20)]
+task heartbeat_task : CHeartbeat = {
+    steps = 0,
+    go_in <- go_channel
+};

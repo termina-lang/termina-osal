@@ -55,3 +55,14 @@ extern function test_except_mark();
 // rounds of loops lock/unlock pairs and prints BENCH <tag> with the minimum
 // and the mean time of one pair. Nothing on POSIX
 extern function test_bench_mutex(mutex_id : u32, ceiling : u32, loops : u32, tag : u32);
+
+// smp_fatal: ends the system in the way TEST_FATAL_CASE selects
+extern function test_fatal_raise();
+
+// smp_fatal, from the task of the other core: waits for test_fatal_raise, to
+// fail at the same time in the cases with two failures
+extern function test_fatal_peer();
+
+// smp_fatal, from the system_except handler: FAIL 52 if it ran before. May
+// fail again, as TEST_FATAL_CASE selects
+extern function test_fatal_handler();
