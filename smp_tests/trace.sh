@@ -31,16 +31,13 @@ FUNCTIONS="termina__except__division_by_zero termina__except__arithmetic_overflo
            termina__except__stack_overflow termina__rtems__except__stack_overflow
            termina__rtems__platform__processor_fault termina__shared__except__raise
            termina__os__exec__quiesce _SMP_Request_shutdown
-           termina__os__except__set_cause CFault__on_fault termina__exec__reboot
-           termina__rtems__except__set_ending_flag
-           termina__rtems__except__call_rtems_fatal _Terminate
+           CFault__on_fault _Terminate
            termina__rtems__except__fatal_extension bsp_fatal_extension
-           termina__rtems__exec__mark_parked termina__rtems__exec__park
-           bsp_inter_processor_interrupt"
+           termina__rtems__exec__park bsp_inter_processor_interrupt"
 # Only the first trap handler, by target. No breakpoint on the loops where a
 # core ends: leon3_power_down_loop would stop GRMON for ever, and GDB hangs
 # stepping over the wfi of _CPU_Thread_Idle_body
-FUNCTIONS_LEON3="$FUNCTIONS bsp_spurious_handler _CPU_Fatal_halt"
+FUNCTIONS_LEON3="$FUNCTIONS termina__exec__reboot bsp_spurious_handler _CPU_Fatal_halt"
 FUNCTIONS_ZYNQ="$FUNCTIONS _ARMV4_Exception_undef_default _ARM_Exception_default"
 
 usage() {
@@ -124,11 +121,17 @@ trace_zynq() {
                 echo "end"
             fi
         done
-        # The last stop, with no commands: the core that resets the system
-        echo "break bsp_reset"
+        # The last stop, with no commands: the core that resets the system,
+        # Termina (reboot) or RTEMS (an exit)
+        for f in termina__exec__reboot bsp_reset; do
+            echo "break $f"
+            echo "commands"
+            echo "silent"
+            printf '%s\n' "printf \"c%d $f\\n\", \$_thread-1"
+            echo "end"
+        done
         echo "delete 1"
         echo "continue"
-        printf '%s\n' 'printf "c%d bsp_reset\n", $_thread-1'
         printf '%s\n' 'echo -- end\n'
         echo "info threads"
         echo "kill"
@@ -152,6 +155,8 @@ trace_zynq() {
 # trace_board <binary> <first function>
 trace_board() {
     cmds=$TEST_DIR/trace.tcl
+    reboot=$("$RCC_PREFIX/bin/sparc-gaisler-rtems5-nm" "$1" \
+             | awk '$3 == "termina__exec__reboot" { print "0x" $1 }')
     {
         echo "ddr2delay scan"
         echo "load $1"
@@ -161,15 +166,26 @@ trace_board() {
         for f in $FUNCTIONS_LEON3; do
             echo "catch {bp $f}"
         done
-        # cont gives a signal per core. SIGTERM is the end of the program, and
-        # any other signal twice in a row is a core that stays halted (a debug
-        # stop). -nb keeps the breakpoints, but not the stops on error traps
+        # cont gives a signal per core. SIGTERM is the end of the program (an
+        # exit), and any other signal twice in a row is a core that stays
+        # halted. Termina ends in termina__exec__reboot: after it the core is
+        # in error mode, which -nb does not report, and cont would never
+        # return, so the trace stops there. The debug stop is the first
+        # instruction of the reboot, a ta 1, which GRMON takes for its own
+        # breakpoint there. -nb keeps the breakpoints
         echo 'set last {}'
         echo 'for {set i 0} {$i < 60} {incr i} {'
         echo '    set stop [cont]'
         echo '    if {[lsearch $stop SIGTERM] >= 0} { break }'
         echo '    if {$stop eq $last && [lsearch -not $stop SIGTRAP] >= 0} { break }'
         echo '    set last $stop'
+        echo '    set ended 0'
+        echo '    foreach c {0 1} {'
+        echo '        cpu active $c'
+        echo "        if {[reg pc] == $reboot} { set ended 1 }"
+        echo '    }'
+        echo '    cpu active 0'
+        echo '    if {$ended} { break }'
         echo '}'
         echo "puts OVER"
         echo "cpu active 1"

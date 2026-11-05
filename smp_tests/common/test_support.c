@@ -362,8 +362,6 @@ void __wrap_termina__rtems__task__move_self(const termina__core_t core,
                                             termina__error_code_t * const status);
 void __real_termina__rtems__task__move_self(const termina__core_t core,
                                             termina__error_code_t * const status);
-void __wrap_termina__rtems__exec__mark_parked(void);
-void __real_termina__rtems__exec__mark_parked(void);
 _Noreturn void __wrap_termina__rtems__exec__park(void);
 _Noreturn void __real_termina__rtems__exec__park(void);
 #endif
@@ -507,9 +505,13 @@ void __wrap_termina__rtems__except__fatal_extension(rtems_fatal_source source,
     // smp_fatal: what each pass gets, the last one is what the BSP gets
     if (RTEMS_FATAL_SOURCE_SMP != source) {
         static uint32_t passes;
+        TEST_CTX ctx;
+        // Both cores get here at once in the cases with two failures
+        TEST_LOCK(ctx);
         passes = passes + 1U;
         printk("LOG 920 %u\nLOG 921 %u\nLOG 922 %u\n", (unsigned)source,
                (unsigned)code, (unsigned)passes);
+        TEST_UNLOCK(ctx);
     }
     __real_termina__rtems__except__fatal_extension(source, always_set_to_false, code);
 }
@@ -524,15 +526,12 @@ void __wrap_termina__rtems__task__move_self(const termina__core_t core,
                (unsigned)rtems_scheduler_get_processor(), test_trace_status(*status));
 }
 
-void __wrap_termina__rtems__exec__mark_parked(void) {
-#if !defined(TEST_FATAL_CASE)
+_Noreturn void __wrap_termina__rtems__exec__park(void) {
+#if !defined(TEST_FATAL_CASE) || (TEST_FATAL_CASE != 11)
+    // Not in an exit of smp_fatal: nothing quiesces it, and the print would mix
+    // with the one of the BSP that the test checks
     test_trace(TEST_TRACE_PARK, 0U, "shut down by the quiesce of another core");
 #endif
-    __real_termina__rtems__exec__mark_parked();
-}
-
-_Noreturn void __wrap_termina__rtems__exec__park(void) {
-    test_trace(TEST_TRACE_PARK, 0U, "lost the quiesce to another core");
     __real_termina__rtems__exec__park();
 }
 

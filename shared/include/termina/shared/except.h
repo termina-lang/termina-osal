@@ -19,16 +19,6 @@ extern termina__emitter_system_except_t system_except;
 void termina__os__except__init_emitter(void);
 
 /**
- * \brief Tells the operating system which exception ends the system, for the
- *        back-ends that report it when they stop. It is called once the
- *        quiesce has finished, on every raise: the first cause is the one that
- *        counts. This function is implemented for each operating system.
- *
- * @param[in] variant  the exception.
- */
-void termina__os__except__set_cause(const termina__enum__Exception_t variant);
-
-/**
  * \brief Raises the exception EActionFailure for the action of a handler that
  *        returned a failure.
  *

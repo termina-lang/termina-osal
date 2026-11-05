@@ -43,7 +43,7 @@ smp_tests/
 | `smp_irq_lock_2cores` | tasks on cores (step 5) | `smp_irq_lock` with one adder on core 1: the irq lock must exclude the other core, or the total is wrong |
 | `smp_except` | quiesce (step 6) | an exception on core 0 while core 1 logs on its own: core 1 must stop before the `system_except` handler runs (no `FAIL 999`) |
 | `smp_except_lock` | quiesce (step 6) | the exception is raised inside an irq-locked procedure while core 1 spins on that lock: the quiesce must stop waiting after its time limit, so the handler still runs (`DONE 9`) |
-| `smp_fatal` | exception end | one build per way of ending (Termina exception, trap, kernel error, stack overflow, fault in the handler, no handler, two cores failing at once, failed initialization, debug stop, exit): the handler runs at most once, and RTEMS finishes with the expected fatal source and code |
+| `smp_fatal` | exception end | one build per way of ending (Termina exception, trap, kernel error, stack overflow, fault in the handler, no handler, two cores failing at once, failed initialization, debug stop, exit): the handler runs at most once, the fatal extension gets the expected source and code, and Termina ends the system (the core that failed in `termina__exec__reboot`, the others parked); an exit ends through RTEMS. The debug stop is skipped on Zynq, where it loops with no debugger |
 | `smp_mutex` | mutexes (step 9) | a Ceiling mutex used only on core 1 and an MrsP mutex used from both cores; each counter must reach its exact total |
 | `smp_mutex_ceiling` | mutexes (step 9) | one Ceiling mutex per core: the holder must run at the ceiling and get its priority back; prints the time of a lock/unlock pair (`BENCH`) |
 

@@ -55,3 +55,6 @@ dkms.conf
 
 # Local work area (tests, notes): never committed
 .things/
+
+# Temporary files of the Insync sync client
+*.insyncdl

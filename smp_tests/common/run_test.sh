@@ -61,7 +61,6 @@ TRACE_WRAPS="termina__os__task__init termina__rtems__task__move_self
              termina__os__irq_lock termina__os__irq_unlock
              termina__os__mutex__lock termina__os__mutex__unlock
              termina__os__exec__quiesce termina__rtems__exec__park
-             termina__rtems__exec__mark_parked
              termina__rtems__except__fatal_extension"
 
 name="$(basename "$TEST_DIR") $PLATFORM"
@@ -154,10 +153,14 @@ case $PLATFORM in
     rtems6*)
         # The console of the BSP is the second UART of the Zynq
         echo "[$name] running on QEMU, $CPUS processor(s), $SECONDS s"
+        # QEMU stops by itself when the program resets the board (-no-reboot):
+        # status 0, 124 when the run time is over
+        qemu_status=0
         timeout "$SECONDS" "$QEMU" -M xilinx-zynq-a9 -m 256M -smp "$CPUS" \
             -display none -monitor none -no-reboot -net none \
             -serial null -serial stdio -kernel "$bin" \
-            < /dev/null > "$run_log" 2>&1 || true
+            < /dev/null > "$run_log" 2>&1 || qemu_status=$?
+        echo "QEMU status $qemu_status" >> "$run_log"
         ;;
     *)
         echo "[$name] running natively for $SECONDS s"
