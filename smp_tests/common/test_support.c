@@ -345,6 +345,10 @@ void __wrap_termina__os__mutex__lock(const termina__id_t mutex_id,
                                      termina__error_code_t * const status);
 void __real_termina__os__mutex__lock(const termina__id_t mutex_id,
                                      termina__error_code_t * const status);
+#if defined(TEST_CEILINGS)
+static void test_ceilings_check(const termina__id_t mutex_id,
+                                const termina__error_code_t * const status);
+#endif
 void __wrap_termina__os__mutex__unlock(const termina__id_t mutex_id,
                                        termina__error_code_t * const status);
 void __real_termina__os__mutex__unlock(const termina__id_t mutex_id,
@@ -457,6 +461,9 @@ void __wrap_termina__os__mutex__lock(const termina__id_t mutex_id,
     const rtems_counter_ticks start = rtems_counter_read();
     __real_termina__os__mutex__lock(mutex_id, status);
     const uint32_t ns = test_trace_ns(start, rtems_counter_read());
+#if defined(TEST_CEILINGS)
+    test_ceilings_check(mutex_id, status);
+#endif
     if (termina__error__none == *status) {
         // A task keeps its core (partitioned scheduling) while it holds it
         test_trace_mutex_wait_ns[rtems_scheduler_get_processor()][mutex_id] = ns;
@@ -854,5 +861,178 @@ void test_fatal_peer(void) {
 
 void test_fatal_handler(void) {
 }
+
+#endif
+
+#if defined(__rtems__) && defined(TEST_START)
+
+/*
+ * smp_start: when and where each task begins. A task begins with its first
+ * receive on its event queue, before any action, so the wrap of
+ * termina__msg_queue__recv notes the first one of each task. Once every task
+ * began:
+ *   PASS 61 + n   on core n, the first task to begin is the one of highest
+ *                 priority there (61, 62, ... up to the number of cores)
+ *   BENCH 70      for each core but 0, when its first task began, from the
+ *                 first task of core 0
+ *   DONE 9
+ */
+
+#include <termina/shared/task.h>
+#include <termina/os/rtems/task.h>
+
+#include <stdatomic.h>
+
+#define TEST_START_TASKS TERMINA__APP_CONFIG__TASKS
+#define TEST_START_CORES TERMINA__APP_CONFIG__CORES
+
+void __real_termina__msg_queue__recv(const termina__id_t msg_queue_id,
+                                     void * const element,
+                                     termina__error_code_t * const status);
+void __wrap_termina__msg_queue__recv(const termina__id_t msg_queue_id,
+                                     void * const element,
+                                     termina__error_code_t * const status);
+
+static atomic_bool test_start_begun[TEST_START_TASKS];
+static atomic_uint test_start_slots;
+static atomic_uint test_start_filled;
+
+/* The tasks in the order they began */
+static termina__id_t test_start_task[TEST_START_TASKS];
+static uint32_t test_start_core[TEST_START_TASKS];
+static rtems_counter_ticks test_start_at[TEST_START_TASKS];
+
+/* Nanoseconds from a to b, negative when b comes first */
+static int64_t test_start_ns(const rtems_counter_ticks a, const rtems_counter_ticks b) {
+    const uint64_t forward = rtems_counter_ticks_to_nanoseconds(rtems_counter_difference(b, a));
+    const uint64_t backward = rtems_counter_ticks_to_nanoseconds(rtems_counter_difference(a, b));
+    return (forward <= backward) ? (int64_t)forward : -(int64_t)backward;
+}
+
+static void test_start_report(void) {
+
+    rtems_counter_ticks first_at[TEST_START_CORES];
+    bool first_seen[TEST_START_CORES] = { false };
+
+    for (uint32_t core = 0U; core < TEST_START_CORES; core++) {
+
+        termina__task_prio_t best = TERMINA__TASK__MINIMUM_PRIORITY + 1U;
+        termina__task_prio_t first = 0U;
+
+        for (uint32_t n = 0U; n < TEST_START_TASKS; n++) {
+            const termina__task_prio_t prio =
+                termina__shared__task__get_priority(test_start_task[n]);
+            if (test_start_core[n] == core) {
+                if (!first_seen[core]) {
+                    first_seen[core] = true;
+                    first = prio;
+                    first_at[core] = test_start_at[n];
+                }
+                if (prio < best) {
+                    best = prio;
+                }
+            }
+        }
+
+        test_result(first_seen[core] && (first == best), 61U + core, best, first);
+
+    }
+
+    for (uint32_t core = 1U; core < TEST_START_CORES; core++) {
+        if (first_seen[0] && first_seen[core]) {
+            const int64_t gap = test_start_ns(first_at[0], first_at[core]);
+            TEST_PRINT("BENCH 70 core %u begins %lld ns after core 0\n",
+                       (unsigned)core, (long long)gap);
+        }
+    }
+
+    test_done(9U);
+
+}
+
+void __wrap_termina__msg_queue__recv(const termina__id_t msg_queue_id,
+                                     void * const element,
+                                     termina__error_code_t * const status) {
+
+    const rtems_counter_ticks now = rtems_counter_read();
+    const termina__id_t task = termina__rtems__task__find_task(rtems_task_self());
+
+    if ((task < TEST_START_TASKS) && !atomic_exchange(&test_start_begun[task], true)) {
+
+        const unsigned slot = atomic_fetch_add(&test_start_slots, 1U);
+
+        test_start_task[slot] = task;
+        test_start_core[slot] = rtems_scheduler_get_processor();
+        test_start_at[slot] = now;
+
+        // The task that fills the last slot reports, once all are written
+        if ((atomic_fetch_add(&test_start_filled, 1U) + 1U) == TEST_START_TASKS) {
+            test_start_report();
+        }
+
+    }
+
+    __real_termina__msg_queue__recv(msg_queue_id, element, status);
+
+}
+
+#endif
+
+#if defined(__rtems__) && defined(TEST_CEILINGS)
+
+/*
+ * smp_mutex_4cores: the first mutex lock on each core checks that the holder
+ * runs at the ceiling of that core (an MrsP mutex has one per core):
+ *   PASS 40 + n   on core n
+ * The generated code locks through termina__resource__lock, so the check
+ * wraps termina__os__mutex__lock: with the trace, inside its wrap.
+ */
+
+#include <termina/shared/mutex.h>
+
+#include <stdatomic.h>
+
+static atomic_bool test_ceilings_checked[TERMINA__APP_CONFIG__CORES];
+
+static void test_ceilings_check(const termina__id_t mutex_id,
+                                const termina__error_code_t * const status) {
+
+    const uint32_t core = rtems_scheduler_get_processor();
+
+    if ((termina__error__none == *status)
+        && !atomic_exchange(&test_ceilings_checked[core], true)) {
+
+        const termina__shared__mutex_t * const mutex = termina__shared__mutex__get_mutex(mutex_id);
+        const uint32_t ceiling = (MutexProtocol__MrsP == mutex->protocol._variant)
+                                 ? mutex->protocol.MrsP._0[core]
+                                 : mutex->protocol.Ceiling._0;
+        rtems_id scheduler;
+        rtems_task_priority held = 0U;
+
+        (void)rtems_scheduler_ident_by_processor(core, &scheduler);
+        (void)rtems_task_get_priority(RTEMS_SELF, scheduler, &held);
+
+        test_result(ceiling == held, 40U + core, ceiling, held);
+
+    }
+
+}
+
+#if !defined(TEST_TRACE)
+
+void __real_termina__os__mutex__lock(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status);
+void __wrap_termina__os__mutex__lock(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status);
+
+void __wrap_termina__os__mutex__lock(const termina__id_t mutex_id,
+                                     termina__error_code_t * const status) {
+
+    __real_termina__os__mutex__lock(mutex_id, status);
+    test_ceilings_check(mutex_id, status);
+
+}
+
+#endif
 
 #endif

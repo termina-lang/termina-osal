@@ -1,0 +1,32 @@
+import lib.test;
+
+// Long enough to be still running when the exception is raised on core 2 and
+// while its handler spins: each core keeps logging on its own, nothing it does
+// depends on core 2
+constexpr HEARTBEAT_STEPS : u32 = 400;
+constexpr HEARTBEAT_SPIN : u32 = 200000;
+
+task class CHeartbeat {
+
+    steps : u32;
+    core : u32;
+    tag : u32;
+    go_in : in u32 triggers start;
+
+    action start(&priv self, _go : u32) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, self->core, self->tag);
+
+        for step : u32 in 0 .. HEARTBEAT_STEPS {
+            test_spin(HEARTBEAT_SPIN);
+            test_log(self->tag, step);
+            self->steps = self->steps + 1;
+        }
+
+        return status;
+
+    }
+
+};

@@ -1,0 +1,20 @@
+import lib.test;
+
+// A task that only waits for its timer: the test looks at when and where each
+// task begins (test_support.c), which happens before any of its actions
+task class CWorker {
+
+    ticks : u32;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        self->ticks = self->ticks + 1;
+
+        return status;
+
+    }
+
+};

@@ -1,0 +1,32 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -13,6 +13,11 @@
+ #define heartbeat_1__task_id 2
+ #define heartbeat_3__task_id 3
+ 
++#define faulty_task__core 2
++#define heartbeat_0__core 0
++#define heartbeat_1__core 1
++#define heartbeat_3__core 3
++
+ #define fault_handler__handler_id 0
+ 
+ #define heartbeat_3__task_msg_queue_id 0
+@@ -26,6 +31,8 @@
+ 
+ #define faulty_timer__timer_id 0
+ 
++#define TERMINA__APP_CONFIG__CORES 4
++
+ #define TERMINA__APP_CONFIG__POOLS 0
+ 
+ #define TERMINA__APP_CONFIG__TASKS 4
+@@ -34,6 +41,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 0
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 0
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 8
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

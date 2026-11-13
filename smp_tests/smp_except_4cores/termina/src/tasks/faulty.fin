@@ -1,0 +1,53 @@
+import lib.test;
+
+constexpr FAULTY_CORE : u32 = 2;
+// Rounds in which faulty_task starts the heartbeats of cores 0, 1 and 3, and
+// round in which it raises the exception, two periods after the last one
+constexpr GO_0_ROUND : u32 = 21;
+constexpr GO_1_ROUND : u32 = 22;
+constexpr GO_3_ROUND : u32 = 23;
+constexpr FAULT_ROUND : u32 = 25;
+constexpr BAD_INDEX : usize = 10;
+
+task class CFaulty {
+
+    rounds : u32;
+    values : [u32; 4];
+    timer : sink TimeVal triggers tick;
+    go_0_out : out u32;
+    go_1_out : out u32;
+    go_3_out : out u32;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+        var slot : usize = 0;
+
+        test_expect_core(TEST_KIND_TASK, FAULTY_CORE, 50);
+
+        if self->rounds == FAULT_ROUND {
+            slot = BAD_INDEX;
+        }
+
+        // The prover cannot see through test_opaque, so the access keeps its
+        // run-time check, which raises EArrayIndexOutOfBounds
+        let previous : u32 = self->values[test_opaque(slot)];
+        self->values[test_opaque(slot)] = previous + 1;
+        self->rounds = self->rounds + 1;
+
+        // A send can only end an execution path: one heartbeat per round
+        if self->rounds == GO_0_ROUND {
+            self->go_0_out.send(self->rounds);
+        } else if self->rounds == GO_1_ROUND {
+            self->go_1_out.send(self->rounds);
+        } else if self->rounds == GO_3_ROUND {
+            self->go_3_out.send(self->rounds);
+        } else {
+            // Nothing to start in the other rounds
+        }
+
+        return status;
+
+    }
+
+};

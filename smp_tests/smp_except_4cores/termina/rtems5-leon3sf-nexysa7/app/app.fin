@@ -1,0 +1,48 @@
+// smp_except_4cores: a task on core 2 raises an exception (an index out of
+// bounds) while a task on each of cores 0, 1 and 3 runs a long loop that logs
+// a heartbeat on its own. The system_except handler marks the start of the
+// exception handling and spins: if the quiesce does not stop one of the other
+// three cores, its next heartbeat prints FAIL 999 (common/test_support.c).
+// At the end, run.sh checks that the three cores are parked.
+//
+// Step: quiesce, 4 cores (the Nexys A7 only: TSIM runs 2). The cores are added
+// by the patches (smp_patch/changes.txt):
+//   faulty_task core 2   heartbeat_0 core 0   heartbeat_1 core 1
+//   heartbeat_3 core 3
+// faulty_task starts the heartbeats through their channels in the rounds
+// before the exception, so that the other cores are busy when it is raised.
+import tasks.faulty;
+import tasks.heartbeat;
+import handlers.fault;
+
+emitter faulty_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 20000 }
+};
+
+channel go_0 : MsgQueue<u32; 1>;
+channel go_1 : MsgQueue<u32; 1>;
+channel go_3 : MsgQueue<u32; 1>;
+
+handler fault_handler : CFault = {
+    count = 0,
+    fault_in <- system_except
+};
+
+#[priority(10)]
+task faulty_task : CFaulty = {
+    rounds = 0,
+    values = [0; 4],
+    timer <- faulty_timer,
+    go_0_out -> go_0,
+    go_1_out -> go_1,
+    go_3_out -> go_3
+};
+
+#[priority(20)]
+task heartbeat_0 : CHeartbeat = { steps = 0, core = 0, tag = 51, go_in <- go_0 };
+
+#[priority(21)]
+task heartbeat_1 : CHeartbeat = { steps = 0, core = 1, tag = 52, go_in <- go_1 };
+
+#[priority(22)]
+task heartbeat_3 : CHeartbeat = { steps = 0, core = 3, tag = 53, go_in <- go_3 };

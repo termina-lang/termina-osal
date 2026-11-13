@@ -1,0 +1,22 @@
+import lib.test;
+
+// Long enough for core 1 to log several heartbeats if it still runs
+constexpr FAULT_SPIN : u32 = 2000000;
+
+handler class CFault {
+
+    count : u32;
+    fault_in : sink Exception triggers on_fault;
+
+    action on_fault(&priv self, _e : Exception) {
+
+        self->count = self->count + 1;
+        test_except_mark();
+        test_spin(FAULT_SPIN);
+        test_done(9);
+
+        return;
+
+    }
+
+};

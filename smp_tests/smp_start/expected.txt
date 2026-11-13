@@ -1,0 +1,7 @@
+# Lines that must appear in the output (any order), run with 2 processors
+# 61: on core 0 the first task to begin is d_high, its highest priority
+PASS 61
+# 62: on core 1 the first task to begin is b_high, although a_low was
+# created before it
+PASS 62
+DONE 9

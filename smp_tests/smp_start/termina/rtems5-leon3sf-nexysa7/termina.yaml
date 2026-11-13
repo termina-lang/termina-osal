@@ -1,0 +1,5 @@
+name: smp_start
+platform: rtems5-leon3sf-nexysa7
+builder: make
+output-folder: build
+source-modules: src

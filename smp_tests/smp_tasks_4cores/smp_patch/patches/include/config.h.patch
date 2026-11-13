@@ -1,0 +1,34 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -20,6 +20,13 @@
+ #define ring_2__task_id 4
+ #define ring_3__task_id 5
+ 
++#define a_idle_3__core 3
++#define b_idle_1__core 1
++#define ring_0__core 0
++#define ring_1__core 1
++#define ring_2__core 2
++#define ring_3__core 3
++
+ #define ring_3__task_msg_queue_id 0
+ #define ring_2__task_msg_queue_id 1
+ #define ring_1__task_msg_queue_id 2
+@@ -37,6 +44,8 @@
+ #define idle_3_timer__timer_id 1
+ #define ring_timer__timer_id 2
+ 
++#define TERMINA__APP_CONFIG__CORES 4
++
+ #define TERMINA__APP_CONFIG__POOLS 0
+ 
+ #define TERMINA__APP_CONFIG__TASKS 6
+@@ -45,6 +54,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 0
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 0
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 12
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

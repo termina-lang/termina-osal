@@ -158,6 +158,9 @@ trace_board() {
     reboot=$("$RCC_PREFIX/bin/sparc-gaisler-rtems5-nm" "$1" \
              | awk '$3 == "termina__exec__reboot" { print "0x" $1 }')
     {
+        # The scan can settle on the edge of the working window, and the
+        # memory then reads 0: starting from the default delays avoids it
+        echo "ddr2delay reset"
         echo "ddr2delay scan"
         echo "load $1"
         echo "bp $2"

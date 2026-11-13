@@ -1,0 +1,31 @@
+// smp_start: how the tasks begin. On each core a lower-priority task is
+// created before a higher-priority one (task ids follow the names), so that
+// only a start in priority order makes the higher one run first.
+//
+// Step: start of the tasks. The cores are added by the patches
+// (smp_patch/changes.txt):
+//   a_low   core 1, priority 30
+//   b_high  core 1, priority 15
+//   c_low   core 0, priority 40
+//   d_high  core 0, priority 20
+//
+// Platform: rtems6-zynq7000-pynqz2. The copy for the other platform is identical: this
+// application uses no interrupt.
+import tasks.worker;
+
+emitter a_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } };
+emitter b_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } };
+emitter c_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } };
+emitter d_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } };
+
+#[priority(30)]
+task a_low : CWorker = { ticks = 0, timer <- a_timer };
+
+#[priority(15)]
+task b_high : CWorker = { ticks = 0, timer <- b_timer };
+
+#[priority(40)]
+task c_low : CWorker = { ticks = 0, timer <- c_timer };
+
+#[priority(20)]
+task d_high : CWorker = { ticks = 0, timer <- d_timer };

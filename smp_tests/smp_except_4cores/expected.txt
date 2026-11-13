@@ -1,0 +1,12 @@
+# Lines that must appear in the output (any order), on the Nexys A7 (4 cores).
+# Any heartbeat of cores 0, 1 or 3 after the exception started prints FAIL 999.
+# 50: faulty_task runs on core 2
+PASS 50
+# 51, 52, 53: the heartbeats run on cores 0, 1 and 3
+PASS 51
+PASS 52
+PASS 53
+# the exception is handled on core 2
+LOG 900 2
+# the system_except handler finished
+DONE 9

@@ -23,8 +23,12 @@
 #   SPARC_GDB  the GDB the console mode suggests for LEON3 (default RCC's)
 #   OSAL_DIR   the OSAL to build against (default the one holding smp_tests)
 #   TEST_CFLAGS  more options for the compiler
+#   TEST_LDFLAGS more options for the linker
 #   TSIM_AFTER   TSIM commands run after the test, one per line, with their
 #                output in the run log
+#   BOARD        1 to run a LEON3 build on the Nexys A7 through GRMON instead
+#                of TSIM, for SECONDS of real time (the board has 4 cores;
+#                TSIM runs at most 2). Only one GRMON can use the board
 #
 # The test passes when the output has no FAIL line and contains every line of
 # TEST_DIR/$EXPECTED; its BENCH lines are printed, not checked. Build and run
@@ -82,7 +86,7 @@ echo "[$name] applying the patches"
 "$TEST_DIR/smp_patch/patch.sh" "$PLATFORM" > /dev/null
 
 echo "[$name] building smp_patch/build/$PLATFORM${TRACE:+ with the trace}"
-if ! CFLAGS="$trace_cflags ${TEST_CFLAGS:-}" LDFLAGS="$trace_ldflags" \
+if ! CFLAGS="$trace_cflags ${TEST_CFLAGS:-}" LDFLAGS="$trace_ldflags ${TEST_LDFLAGS:-}" \
         make -s -C "$app" PLATFORM="$PLATFORM" TERMINA_OSAL_DIR="$OSAL_DIR" \
         RTEMS6_BSP_BASE="$RTEMS6_BSP_BASE" ${PROFILE:+TERMINA_PROFILE=$PROFILE} \
         > "$build_log" 2>&1; then
@@ -142,7 +146,27 @@ if [ -n "${CONSOLE:-}" ]; then
     exit 0
 fi
 
-case $PLATFORM in
+case ${BOARD:+board-}$PLATFORM in
+    board-rtems5*)
+        # The board runs every core it has; the program uses as many as its
+        # configuration says. The delays are reset before the scan: a scan
+        # alone can settle on the edge of the working window, and the memory
+        # then reads 0
+        echo "[$name] running on the Nexys A7 through GRMON, $SECONDS s"
+        cmds=$TEST_DIR/grmon.tcl
+        printf 'ddr2delay reset\nddr2delay scan\nload %s\nverify %s\nrun\nquit\n' "$bin" "$bin" > "$cmds"
+        # The program never ends by itself: GRMON is stopped after the time
+        timeout -s KILL "$SECONDS" grmon -digilent -u -nb -c "$cmds" > "$run_log" 2>&1 || true
+        rm -f "$cmds"
+        if grep -q 'Verify error' "$run_log"; then
+            echo "[$name] the board memory does not hold the program (log: $run_log)"
+            exit 1
+        fi
+        ;;
+    board-*)
+        echo "[$name] BOARD=1 is only for the LEON3 platform"
+        exit 1
+        ;;
     rtems5*)
         echo "[$name] running on TSIM, $CPUS processor(s), $SECONDS s"
         cmds=$TEST_DIR/tsim.cmds

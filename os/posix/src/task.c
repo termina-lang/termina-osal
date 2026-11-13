@@ -247,6 +247,17 @@ void termina__os__task__init(const termina__id_t task_id,
 
 } 
 
+void termina__os__task__start_all(termina__error_code_t * const status) {
+
+    // Every task is in the ready list: the scheduler runs them by priority,
+    // so no order is needed. It returns when the application triggers a
+    // reboot.
+    *status = termina__error__none;
+
+    termina__posix__task__start_scheduler();
+
+}
+
 void termina__posix__task__yield(void) {
 
     termina__posix__signal__disable();

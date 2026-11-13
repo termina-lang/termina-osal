@@ -8,6 +8,8 @@
 
 #include <rtems.h>
 
+#include <stdbool.h>
+
 typedef struct {
 
     rtems_id rtems_task_id;
@@ -64,27 +66,31 @@ void termina__rtems__task__move_self(const termina__core_t core,
     rtems_task_priority priority;
 
     *status = termina__error__none;
+    
+    // Only change if the target core differs from the current one
+    if (rtems_scheduler_get_processor() != core) {
+        
+        // The priority is kept: RTEMS_CURRENT_PRIORITY only reads it. The task
+        // moves before rtems_task_set_scheduler returns, so it continues on core.
+        if (rtems_scheduler_ident_by_processor(core, &scheduler_id) != RTEMS_SUCCESSFUL) {
 
-    // The priority is kept: RTEMS_CURRENT_PRIORITY only reads it. The task
-    // moves before rtems_task_set_scheduler returns, so it continues on core.
-    if (rtems_scheduler_ident_by_processor(core, &scheduler_id) != RTEMS_SUCCESSFUL) {
+            *status = termina__error__os_failure;
 
-        *status = termina__error__os_failure;
+        } else if (rtems_task_set_priority(RTEMS_SELF, RTEMS_CURRENT_PRIORITY, &priority)
+                != RTEMS_SUCCESSFUL) {
 
-    } else if (rtems_task_set_priority(RTEMS_SELF, RTEMS_CURRENT_PRIORITY, &priority)
-               != RTEMS_SUCCESSFUL) {
+            *status = termina__error__os_failure;
 
-        *status = termina__error__os_failure;
+        } else if (rtems_task_set_scheduler(RTEMS_SELF, scheduler_id, priority)
+                != RTEMS_SUCCESSFUL) {
 
-    } else if (rtems_task_set_scheduler(RTEMS_SELF, scheduler_id, priority)
-               != RTEMS_SUCCESSFUL) {
+            *status = termina__error__os_failure;
 
-        *status = termina__error__os_failure;
+        } else if (rtems_scheduler_get_processor() != core) {
 
-    } else if (rtems_scheduler_get_processor() != core) {
+            *status = termina__error__os_failure;
 
-        *status = termina__error__os_failure;
-
+        }
     }
 
 }
@@ -139,17 +145,71 @@ void termina__os__task__init(const termina__id_t task_id,
 
 #endif
 
-    if (termina__error__none == *status) {
+    // Dormant until termina__app__start starts it
+    return;
+}
 
-        if (rtems_task_start(rtems_task->rtems_task_id, 
-                             termina__rtems__task__entry, 
-                             (rtems_task_argument)&task->task_id) != RTEMS_SUCCESSFUL) {
+/**
+ * \brief Starts one task that termina__os__task__init created.
+ */
+static void termina__rtems__task__start(const termina__id_t task_id,
+                                        termina__error_code_t * const status) {
 
-            *status = termina__error__os_failure;
+    termina__shared__task_t * task = termina__shared__task__get_task(task_id);
+    termina__rtems__task_t * rtems_task = termina__rtems__task__get_task(task_id);
 
-        }
+    if (rtems_task_start(rtems_task->rtems_task_id, 
+                         termina__rtems__task__entry, 
+                         (rtems_task_argument)&task->task_id) != RTEMS_SUCCESSFUL) {
+
+        *status = termina__error__os_failure;
 
     }
 
+}
+
+void termina__os__task__start_all(termina__error_code_t * const status) {
+
+    *status = termina__error__none;
+
+#if (TERMINA__APP_CONFIG__TASKS > 0)
+
+    bool checked[TERMINA__SHARED__TASK_TABLE_SIZE] = { false };
+    // Every element is written below, before it is read
+    termina__id_t order[TERMINA__SHARED__TASK_TABLE_SIZE];
+
+    // The order first, so that the starts below follow each other with
+    // nothing in between. The highest priority first (1 is the highest): on
+    // each core, the first task to run is its most urgent one. Tasks of the
+    // same priority keep the order of their identifiers.
+    for (termina__id_t n = 0U; n < TERMINA__APP_CONFIG__TASKS; n = n + 1U) {
+
+        termina__id_t next = TERMINA__ID__INVALID;
+
+        for (termina__id_t i = 0U; i < TERMINA__APP_CONFIG__TASKS; i = i + 1U) {
+            if ((!checked[i])
+                && ((TERMINA__ID__INVALID == next)
+                    || (termina__shared__task__get_priority(i)
+                        < termina__shared__task__get_priority(next)))) {
+                next = i;
+            }
+        }
+
+        checked[next] = true;
+        order[n] = next;
+
+    }
+
+    for (termina__id_t n = 0U;
+         (n < TERMINA__APP_CONFIG__TASKS) && (termina__error__none == *status);
+         n = n + 1U) {
+
+        termina__rtems__task__start(order[n], status);
+
+    }
+
+#endif
+
     return;
+
 }

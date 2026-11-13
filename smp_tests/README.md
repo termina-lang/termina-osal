@@ -46,6 +46,10 @@ smp_tests/
 | `smp_fatal` | exception end | one build per way of ending (Termina exception, trap, kernel error, stack overflow, fault in the handler, no handler, two cores failing at once, failed initialization, debug stop, exit): the handler runs at most once, the fatal extension gets the expected source and code, and Termina ends the system (the core that failed in `termina__exec__reboot`, the others parked); an exit ends through RTEMS. The debug stop is skipped on Zynq, where it loops with no debugger |
 | `smp_mutex` | mutexes (step 9) | a Ceiling mutex used only on core 1 and an MrsP mutex used from both cores; each counter must reach its exact total |
 | `smp_mutex_ceiling` | mutexes (step 9) | one Ceiling mutex per core: the holder must run at the ceiling and get its priority back; prints the time of a lock/unlock pair (`BENCH`) |
+| `smp_start` | start of the tasks | two tasks per core, the lower priority created first: the first task to begin on each core is its highest priority one (`BENCH 70`: the gap between the first tasks of the cores) |
+| `smp_tasks_4cores` | tasks on cores, 4 cores | the Nexys A7 only: a task on each core passes a sequence through channels from core 0 to core 3, which checks the order; each task checks its core; on cores 1 and 3 a lower priority task created first must still begin after the ring task |
+| `smp_mutex_4cores` | mutexes, 4 cores | the Nexys A7 only: an MrsP mutex with one user on each core (ceilings for 4 schedulers) and a Ceiling mutex created for core 3, which leaves Init on core 3 when it creates the MrsP one; each counter must reach its exact total, and on each core the first holder must run at that core's ceiling (`PASS 40`-`43`) |
+| `smp_except_4cores` | quiesce, 4 cores | the Nexys A7 only: an exception on core 2 while cores 0, 1 and 3 log on their own: none of them may log after the exception (no `FAIL 999`), and at the end GRMON finds core 2 in `termina__exec__reboot` and the other three in `termina__rtems__exec__park` |
 
 ## Running
 
@@ -69,6 +73,15 @@ not from `run.sh`: the simulated processors may differ on purpose.
 | --- | --- | --- |
 | `rtems5-leon3sf-nexysa7` | TSIM, simulated time | `tsim-leon3` in the `PATH` (or `TSIM=`) |
 | `rtems6-zynq7000-pynqz2` | QEMU `xilinx-zynq-a9`, real time | QEMU 9.1 or later at `/opt/qemu` (or `QEMU=`); the `xilinx_zynq_a9_qemu` BSP in `/opt/rtems/6` |
+| `rtems5-leon3sf-nexysa7` with `BOARD=1` | the Nexys A7 through GRMON, real time | the board on USB (`grmon -digilent`), and no other GRMON running |
+
+`BOARD=1` runs the LEON3 build on the board instead of TSIM, for any test
+(`BOARD=1 ./run_all.sh` too; the Zynq builds still run on QEMU). It resets the
+memory delays and calibrates them (`ddr2delay reset`, `ddr2delay scan`) before
+each load, and stops GRMON when the run time is over. The `_4cores` tests need
+it: TSIM runs at most 2 processors and QEMU's Zynq 2, so without `BOARD=1`
+they print `SKIPPED`. The board's UART is slow: a test whose tasks print a lot
+between timer ticks can overrun its timers there and not on TSIM.
 
 On QEMU the test is built with the `xilinx_zynq_a9_qemu` board support
 package instead of the PYNQ-Z2 one (`RTEMS6_BSP_BASE=`, see

@@ -117,14 +117,28 @@ static inline termina__task_prio_t termina__shared__task__get_priority(
 }
 
 /**
- * \brief Initializes a task.
- * 
+ * \brief Initializes a task, without starting it:
+ *        termina__os__task__start_all starts it once every task is created.
+ *
  * This function shall be implemented for the underlying operating system.
  *
- * @param[in]   task_id  the identifier of the task. 
+ * @param[in]   task_id  the identifier of the task.
  * @param[out]  status   Zero if OK or another value in case of error.
  */
 void termina__os__task__init(const termina__id_t task_id,
-                             termina__error_code_t * const status); 
+                             termina__error_code_t * const status);
+
+/**
+ * \brief Starts every task that termina__os__task__init created, the way the
+ *        operating system needs: RTEMS starts them one by one, the highest
+ *        priority first; FreeRTOS and POSIX start their scheduler, which
+ *        starts every task at once.
+ *
+ * This function shall be implemented for the underlying operating system. It
+ * may not return when the tasks start (FreeRTOS).
+ *
+ * @param[out]  status   Zero if OK or another value in case of error.
+ */
+void termina__os__task__start_all(termina__error_code_t * const status);
 
 #endif // TERMINA__SHARED__TASK_H__

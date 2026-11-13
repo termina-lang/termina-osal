@@ -1,0 +1,39 @@
+--- termina/build/main.c
++++ smp_patch/build/main.c
+@@ -12,7 +12,8 @@
+     faulty_task._task_msg_queue_id = faulty_task__task_msg_queue_id;
+ 
+     termina__task__init(faulty_task__task_id, 10, 4096U,
+-                        &termina__task_entry__CFaulty, &faulty_task, status);
++                        &termina__task_entry__CFaulty, &faulty_task,
++                        faulty_task__core, status);
+ 
+     if (termina__error__none == *status) {
+         
+@@ -22,7 +23,7 @@
+ 
+         termina__task__init(heartbeat_0__task_id, 20, 4096U,
+                             &termina__task_entry__CHeartbeat, &heartbeat_0,
+-                            status);
++                            heartbeat_0__core, status);
+ 
+     }
+ 
+@@ -34,7 +35,7 @@
+ 
+         termina__task__init(heartbeat_1__task_id, 21, 4096U,
+                             &termina__task_entry__CHeartbeat, &heartbeat_1,
+-                            status);
++                            heartbeat_1__core, status);
+ 
+     }
+ 
+@@ -46,7 +47,7 @@
+ 
+         termina__task__init(heartbeat_3__task_id, 22, 4096U,
+                             &termina__task_entry__CHeartbeat, &heartbeat_3,
+-                            status);
++                            heartbeat_3__core, status);
+ 
+     }
+ 

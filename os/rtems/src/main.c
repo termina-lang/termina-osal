@@ -4,6 +4,7 @@
 #include <termina.h>
 #include <termina/shared/exec.h>
 #include <termina/os/rtems/except.h>
+#include <termina/os/rtems/task.h>
 
 #define TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER CONFIGURE_MESSAGE_BUFFERS_FOR_QUEUE
 
@@ -104,7 +105,23 @@ rtems_task Init(rtems_task_argument _ignored) {
 
     (void)_ignored;
 
-    termina__app__init(&status);
+    termina__app__init(&status); 
+
+#if defined(RTEMS_SMP)
+    // Always finish on core 0
+    if (termina__error__none == status) {
+        
+        termina__rtems__task__move_self(0U, &status);
+    
+    }
+#endif
+
+    // Every task is created: they start now, the highest priority first
+    if (termina__error__none == status) {
+
+        termina__app__start(&status);
+
+    }
 
     if (termina__error__none != status) {
 

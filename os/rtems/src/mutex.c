@@ -39,43 +39,23 @@ static void termina__rtems__mutex__init__ceiling(const rtems_name name,
 
 #if defined(RTEMS_SMP)
 
-    if (0U != mutex->core) {
-        termina__rtems__task__move_self(mutex->core, status);
-    }
+    // Move to target core (it will do nothing if we are already on target
+    // core). Init stays there: main.c moves it back to core 0 at the end.
+    termina__rtems__task__move_self(mutex->core, status);
 
-    if ((termina__error__none == *status)
-        && (rtems_semaphore_create(name, 1, RTEMS_BINARY_SEMAPHORE
+    if (termina__error__none != *status) return;
+
+#endif
+
+    
+    if (rtems_semaphore_create(name, 1, RTEMS_BINARY_SEMAPHORE
                                    | RTEMS_PRIORITY
                                    | RTEMS_PRIORITY_CEILING,
                                    mutex->protocol.Ceiling._0,
-                                   &rtems_mutex->rtems_mutex_id) != RTEMS_SUCCESSFUL)) {
+                                   &rtems_mutex->rtems_mutex_id) != RTEMS_SUCCESSFUL) {
 
         *status = termina__error__os_failure;
     }
-
-    // Back to core 0, also after a failure
-    if (0U != mutex->core) {
-        termina__error_code_t back = termina__error__none;
-
-        termina__rtems__task__move_self(0U, &back);
-
-        if (termina__error__none == *status) {
-            *status = back;
-        }
-    }
-
-#else
-
-    if (rtems_semaphore_create(name, 1, RTEMS_BINARY_SEMAPHORE
-                               | RTEMS_PRIORITY
-                               | RTEMS_PRIORITY_CEILING,
-                               mutex->protocol.Ceiling._0,
-                               &rtems_mutex->rtems_mutex_id) != RTEMS_SUCCESSFUL) {
-
-        *status = termina__error__os_failure;
-    }
-
-#endif
 
 }
 
@@ -90,8 +70,9 @@ static void termina__rtems__mutex__init__mrsp(const rtems_name name,
 
 #if defined(RTEMS_SMP)
 
-    // Created by Init on core 0, with the ceiling of core 0. RTEMS 6 requires
-    // RTEMS_PRIORITY, RTEMS 5 accepts it.
+    // RTEMS gives the creation ceiling only to the scheduler of Init, which
+    // may be on any core here, and priority 0 to the others: the loop below
+    // sets every core. RTEMS 6 requires RTEMS_PRIORITY, RTEMS 5 accepts it.
     if (rtems_semaphore_create(name, 1, RTEMS_BINARY_SEMAPHORE
                                | RTEMS_PRIORITY
                                | RTEMS_MULTIPROCESSOR_RESOURCE_SHARING,
@@ -102,9 +83,8 @@ static void termina__rtems__mutex__init__mrsp(const rtems_name name,
 
     }
 
-    // The ceiling of every other core: until it is set, it is priority 0,
-    // the highest. Scheduler n owns processor n (main.c).
-    for (termina__core_t core = 1U;
+    // The ceiling of every core. Scheduler n owns processor n (main.c).
+    for (termina__core_t core = 0U;
          (core < TERMINA__APP_CONFIG__CORES) && (termina__error__none == *status);
          core = core + 1U) {
 

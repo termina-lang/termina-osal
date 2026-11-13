@@ -91,3 +91,14 @@ void termina__os__task__init(const termina__id_t task_id,
     return;
 }
 
+void termina__os__task__start_all(termina__error_code_t * const status) {
+
+    // Every task is ready since xTaskCreate: the scheduler starts them all at
+    // once, the highest priority first, so no order is needed. It only returns
+    // if it could not start.
+    vTaskStartScheduler();
+
+    *status = termina__error__os_failure;
+
+}
+

@@ -1,0 +1,41 @@
+// smp_tasks_4cores: a task on each of 4 cores, chained by channels: ring_0
+// (core 0) sends a sequence that ring_1 (core 1) and ring_2 (core 2) pass on
+// and ring_3 (core 3) checks. Cores 1 and 3 also have a lower priority task,
+// created before the ring task of the core (task ids follow the names), so
+// that only a start in priority order makes the ring task begin first there.
+//
+// Step: tasks on cores, 4 cores (the Nexys A7 only: TSIM runs 2). The cores
+// are added by the patches (smp_patch/changes.txt):
+//   ring_0  core 0, priority 10
+//   ring_1  core 1, priority 20     b_idle_1  core 1, priority 70
+//   ring_2  core 2, priority 30
+//   ring_3  core 3, priority 40     a_idle_3  core 3, priority 60
+import tasks.ring;
+
+// Slow enough for the start report: the last task to begin prints it, on the
+// real UART of the board, before its first event
+emitter ring_timer : PeriodicTimer = { period = { tv_sec = 0, tv_usec = 200000 } };
+emitter idle_1_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } };
+emitter idle_3_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } };
+
+channel ring_01 : MsgQueue<u32; 4>;
+channel ring_12 : MsgQueue<u32; 4>;
+channel ring_23 : MsgQueue<u32; 4>;
+
+#[priority(10)]
+task ring_0 : CRingFirst = { count = 0, core = 0, tag = 1, timer <- ring_timer, next_out -> ring_01 };
+
+#[priority(20)]
+task ring_1 : CRingMiddle = { core = 1, tag = 2, value_in <- ring_01, next_out -> ring_12 };
+
+#[priority(30)]
+task ring_2 : CRingMiddle = { core = 2, tag = 3, value_in <- ring_12, next_out -> ring_23 };
+
+#[priority(40)]
+task ring_3 : CRingLast = { expected = 0, core = 3, tag = 4, value_in <- ring_23 };
+
+#[priority(70)]
+task b_idle_1 : CIdle = { ticks = 0, timer <- idle_1_timer };
+
+#[priority(60)]
+task a_idle_3 : CIdle = { ticks = 0, timer <- idle_3_timer };

@@ -23,7 +23,9 @@ termina__id_t termina__rtems__task__find_task(const rtems_id rtems_task_id);
  *
  * Init uses it during termina__app__init for the objects that RTEMS ties to
  * the core that creates them (a Ceiling mutex belongs to the scheduler of its
- * creator), and then moves back to core 0. The caller must hold no mutex.
+ * creator). Init stays on that core and moves back to core 0 only before
+ * termina__app__start. Moving to the current core does nothing. The caller
+ * must hold no mutex.
  *
  * @param[in]  core    the core, below TERMINA__APP_CONFIG__CORES.
  * @param[out] status  termina__error__os_failure if RTEMS refuses or the

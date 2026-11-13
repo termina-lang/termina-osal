@@ -32,11 +32,11 @@ int main(const int argc, char * const argv[]) {
     }
 
     // If the initialization failed, the application restarts without starting
-    // the scheduler. Otherwise the scheduler returns when the application
-    // triggers a reboot.
+    // the tasks. Otherwise the start runs the scheduler, which returns when
+    // the application triggers a reboot.
     if (termina__error__none == status) {
 
-        termina__posix__task__start_scheduler();
+        termina__app__start(&status);
 
     } else {
 

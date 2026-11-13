@@ -1,0 +1,31 @@
+# Lines that must appear in the output (any order), on the Nexys A7 (4 cores)
+# 30-32: the adders of shared_res run on cores 0, 1 and 2
+PASS 30
+PASS 31
+PASS 32
+# 33-34: the adders of local_res run on core 3
+PASS 33
+PASS 34
+# 35, 37: both checkers run on core 3
+PASS 35
+PASS 37
+# 36: local_res holds every update of its 2 adders (2 x 20 x 100)
+LOG 36 4000
+PASS 36
+# 38: shared_res holds every update of its 3 adders, one per core
+# (3 x 20 x 100)
+LOG 38 6000
+PASS 38
+# 40-43: the first lock on core n runs at the ceiling of core n (MrsP on
+# cores 0-2, Ceiling on core 3)
+PASS 40
+PASS 41
+PASS 42
+PASS 43
+DONE 1
+DONE 2
+DONE 3
+DONE 4
+DONE 5
+DONE 6
+DONE 7

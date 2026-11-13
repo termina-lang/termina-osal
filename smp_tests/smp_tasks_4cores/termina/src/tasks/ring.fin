@@ -1,0 +1,101 @@
+import lib.test;
+
+constexpr RING_ROUNDS : u32 = 20;
+
+// First of the ring: sends 0, 1, ... RING_ROUNDS, then repeats the last value
+task class CRingFirst {
+
+    count : u32;
+    core : u32;
+    tag : u32;
+    timer : sink TimeVal triggers tick;
+    next_out : out u32;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+        let value : u32 = self->count;
+
+        test_expect_core(TEST_KIND_TASK, self->core, self->tag);
+
+        if value < RING_ROUNDS {
+            self->count = value + 1;
+        } else {
+            test_done(1);
+        }
+
+        // A send can only end an execution path
+        self->next_out.send(value);
+
+        return status;
+
+    }
+
+};
+
+// Middle of the ring: passes every value to the next core
+task class CRingMiddle {
+
+    core : u32;
+    tag : u32;
+    value_in : in u32 triggers pass;
+    next_out : out u32;
+
+    action pass(&priv self, value : u32) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, self->core, self->tag);
+
+        self->next_out.send(value);
+
+        return status;
+
+    }
+
+};
+
+// Last of the ring: the values must arrive in order, through every core
+task class CRingLast {
+
+    expected : u32;
+    core : u32;
+    tag : u32;
+    value_in : in u32 triggers receive;
+
+    action receive(&priv self, value : u32) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, self->core, self->tag);
+        test_check(value == self->expected, 6);
+
+        if self->expected < RING_ROUNDS {
+            self->expected = self->expected + 1;
+        } else {
+            test_done(2);
+        }
+
+        return status;
+
+    }
+
+};
+
+// Only waits for its timer: a lower priority task that shares a core
+task class CIdle {
+
+    ticks : u32;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        self->ticks = self->ticks + 1;
+
+        return status;
+
+    }
+
+};

@@ -16,15 +16,17 @@ int main(void)
 
     termina__app__init(&status);
 
-    if (termina__error__none != status) {
+    // Starts the scheduler: it only returns if the tasks could not start
+    if (termina__error__none == status) {
 
-        termina__exec__reboot();
+        termina__app__start(&status);
 
     }
 
-    vTaskStartScheduler();
+    (void)status;
 
-    for (;;);
+    // The initialization or the start failed
+    termina__exec__reboot();
 }
 
 void termina__hal__systick_handler(void)

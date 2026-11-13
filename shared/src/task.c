@@ -51,3 +51,19 @@ void termina__task__init(const termina__id_t task_id,
     return;
 
 }
+
+void termina__app__start(termina__error_code_t * const status) {
+
+    *status = termina__error__none;
+
+    termina__os__task__start_all(status);
+
+    if (termina__error__none != *status) {
+
+        *status = termina__error__task_init;
+
+    }
+
+    return;
+
+}

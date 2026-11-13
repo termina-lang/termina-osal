@@ -1,0 +1,17 @@
+# Lines that must appear in the output (any order), on the Nexys A7 (4 cores)
+# 1-4: ring_0 .. ring_3 run on cores 0 .. 3
+PASS 1
+PASS 2
+PASS 3
+PASS 4
+# 6: the values reach core 3 in order, through cores 1 and 2
+PASS 6
+# 61-64: on each core the first task to begin is its highest priority one
+# (on cores 1 and 3, although the idle task was created first)
+PASS 61
+PASS 62
+PASS 63
+PASS 64
+DONE 1
+DONE 2
+DONE 9
