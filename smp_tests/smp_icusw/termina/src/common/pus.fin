@@ -1,0 +1,65 @@
+// The packets of the ICU: telecommands (TC) from ground and telemetry (TM)
+// to ground, with the services and subtypes of the ECSS PUS standard that
+// this ICU implements.
+
+// Application process of the ICU: a TC for another APID is rejected
+constexpr ICU_APID : u32 = 50;
+
+constexpr TC_DATA_MAX : usize = 4;
+constexpr TM_DATA_MAX : usize = 12;
+
+struct TCDescriptor {
+    apid : u32;
+    seq : u32;
+    service : u32;
+    subtype : u32;
+    data_len : usize;
+    data : [u32; TC_DATA_MAX];
+};
+
+struct TMDescriptor {
+    service : u32;
+    subtype : u32;
+    data_len : usize;
+    data : [u32; TM_DATA_MAX];
+};
+
+// PUS 1, request verification
+constexpr ST01 : u32 = 1;
+constexpr TM_1_1_ACC_OK : u32 = 1;
+constexpr TM_1_2_ACC_FAIL : u32 = 2;
+constexpr TM_1_7_EXEC_OK : u32 = 7;
+constexpr TM_1_8_EXEC_FAIL : u32 = 8;
+
+// PUS 3, housekeeping
+constexpr ST03 : u32 = 3;
+constexpr TC_3_5_ENABLE_HK : u32 = 5;
+constexpr TC_3_6_DISABLE_HK : u32 = 6;
+constexpr TM_3_25_HK_REPORT : u32 = 25;
+constexpr TC_3_31_MODIFY_INTERVAL : u32 = 31;
+
+// PUS 5, event reporting
+constexpr ST05 : u32 = 5;
+constexpr TM_5_1_INFO : u32 = 1;
+constexpr TM_5_4_HIGH : u32 = 4;
+constexpr EV_STARTUP : u32 = 1;
+constexpr EV_LIMIT_EXCEEDED : u32 = 2;
+
+// PUS 12, on-board monitoring
+constexpr ST12 : u32 = 12;
+constexpr TC_12_1_ENABLE_MON : u32 = 1;
+constexpr TC_12_2_DISABLE_MON : u32 = 2;
+
+// PUS 17, test
+constexpr ST17 : u32 = 17;
+constexpr TC_17_1_ARE_YOU_ALIVE : u32 = 1;
+constexpr TM_17_2_I_AM_ALIVE : u32 = 2;
+
+// Failure codes of TM(1,2) (acceptance) and TM(1,8) (execution)
+constexpr ACC_ERR_APID : u32 = 1;
+constexpr ACC_ERR_SERVICE : u32 = 2;
+constexpr ACC_ERR_LENGTH : u32 = 3;
+constexpr EXEC_ERR_ARGUMENT : u32 = 10;
+
+// No failure, in the expectations of the ground (lib/uplink.fin)
+constexpr NO_ERROR : u32 = 0;

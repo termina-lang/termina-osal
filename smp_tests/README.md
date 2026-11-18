@@ -52,6 +52,8 @@ smp_tests/
 | `smp_except_4cores` | quiesce, 4 cores | the Nexys A7 only: an exception on core 2 while cores 0, 1 and 3 log on their own: none of them may log after the exception (no `FAIL 999`), and at the end GRMON finds core 2 in `termina__exec__reboot` and the other three in `termina__rtems__exec__park` |
 | `smp_route` | interrupts and timers on cores (steps 7 and 8) | a task on core 0 raises an interrupt routed to core 1 and one routed to core 0, 20 times: each handler checks its core, and each count must be exactly 20 (no other core took it); a timer on each core checks, from its handler, that it expires on that core (on the QEMU BSP of the Zynq, which ticks only on core 0, it expects core 0) |
 | `smp_route_4cores` | interrupts and timers, 4 cores | the Nexys A7 only: `smp_route` with `irq_10` to `irq_13` routed to cores 3, 2, 1 and 0 and a timer on each core |
+| `smp_icusw` | an ICU on 2 cores (all of the above) | `projects/icusw_demo` with more PUS services: core 0 receives (interrupt) and executes the TCs, core 1 samples, monitors, reports and sends the TMs. A ground task sends 11 TCs at fixed times (`lib/uplink.fin`): accepted and rejected ones (PUS 1), TC(17,1), housekeeping on/off and interval (PUS 3), monitoring on/off (PUS 12). The ground checks every verification report, the housekeeping reports against the TCs completed before them, the limit events (PUS 5), and that no TM is lost |
+| `smp_icusw_4cores` | the ICU on 4 cores | the Nexys A7 only: `smp_icusw` with one job per core: TCs (0), housekeeping (1), TM downlink (2), the ground (3) |
 
 ## Running
 

@@ -1,0 +1,60 @@
+import lib.test;
+import common.pus;
+import resources.tm_store;
+import resources.ground_checker;
+
+constexpr DOWNLINK_CORE : u32 = 1;
+// TMs sent per period of the downlink at most
+constexpr DOWNLINK_BURST : u32 = 16;
+
+// The word of a TM that tells most about it, for the log: the TC of a
+// verification report, the counter of a housekeeping report, the parameter
+// of a limit event, and otherwise the first word
+function key_word(packet : &TMDescriptor) -> u32 {
+
+    var word : u32;
+
+    if packet->service == ST03 {
+        word = packet->data[2];
+    } else if (packet->service == ST05) && (packet->subtype == TM_5_4_HIGH) {
+        word = packet->data[1];
+    } else {
+        word = packet->data[0];
+    }
+
+    return word;
+
+}
+
+// The TM downlink (core 1): every period it takes the TMs of the store and
+// sends them to ground, which here means handing them to the ground's checks
+// (ground_checker), which also logs them.
+task class CDownlinkTask {
+
+    tm_store_port : access ITMStore;
+    ground_port : access IGroundChecker;
+    timer : sink TimeVal triggers downlink;
+
+    action downlink(&priv self, _current_time : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+        var packet : TMDescriptor = { service = 0, subtype = 0, data_len = 0, data = [0; TM_DATA_MAX] };
+        var got : bool = true;
+
+        test_expect_core(TEST_KIND_TASK, DOWNLINK_CORE, 12);
+
+        for n : u32 in 0 .. DOWNLINK_BURST {
+            if got {
+                self->tm_store_port.take(&mut packet, &mut got);
+                if got {
+                    // The ground logs it until its final check
+                    self->ground_port.receive(&packet, key_word(&packet));
+                }
+            }
+        }
+
+        return status;
+
+    }
+
+};

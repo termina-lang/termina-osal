@@ -1,0 +1,23 @@
+import lib.test;
+import resources.hk_subsystem;
+
+constexpr HK_CORE : u32 = 1;
+
+// One housekeeping cycle per sample (core 1)
+task class CHKTask {
+
+    hk_subsystem_port : access IHKSubsystem;
+    timer : sink TimeVal triggers hk_timeout;
+
+    action hk_timeout(&priv self, _current_time : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, HK_CORE, 11);
+        self->hk_subsystem_port.hk_cycle();
+
+        return status;
+
+    }
+
+};

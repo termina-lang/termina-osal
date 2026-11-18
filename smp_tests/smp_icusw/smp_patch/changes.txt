@@ -1,0 +1,56 @@
+smp_icusw: changes made by the patches
+======================================
+
+patch.sh copies ../termina/<platform>/build (the output of today's
+transpiler, created by ../tbuild.sh) to build/<platform> and applies the
+patches below, the same for every platform. They add what the transpiler must
+generate for this application on 2 cores.
+
+The application: projects/icusw_demo on two cores with more PUS services
+(see termina/*/app/app.fin and lib/uplink.fin).
+    core 0, TCs:  tc_receiver (interrupt), manager_task (priority 10)
+    core 1, TMs:  hk_task (20), downlink_task (30), ground_task (40),
+                  verdict_task (50)
+
+
+1. include/config.h: the core of each task
+    #define downlink_task__core 1
+    #define ground_task__core 1
+    #define hk_task__core 1
+    #define manager_task__core 0
+    #define verdict_task__core 1
+
+2. include/config.h: the core of the interrupt and of each timer
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 0U }   (LEON3, irq_10)
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [61] = 0U }   (Zynq, fpga_0_irq)
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 1U, 1U, 1U, 1U }
+   As in smp_route, an #if keeps both vector lines in the shared patch; the
+   transpiler writes only the line of its platform. The timers are
+   downlink_timer, end_timer, ground_timer and hk_timer, all on core 1, the
+   core of their tasks.
+
+3. include/config.h: the number of cores and the irq lock
+    #define TERMINA__APP_CONFIG__CORES 2
+    #define tc_pool__irq_lock_id 0
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 1
+   tc_pool is shared by the receiver (a handler) and manager_task.
+
+4. include/config.h and main.c: the mutexes
+    #define ground_checker__mutex_core 1
+    #define hk_subsystem__mutex_core 0
+    #define tm_store__mutex_core 0
+   ground_checker is used only on core 1 (downlink_task, verdict_task): a
+   Ceiling mutex (ceiling 30) created for core 1.
+   hk_subsystem (manager_task on core 0, hk_task on core 1) and tm_store
+   (manager_task on core 0; hk_task, through hk_subsystem, downlink_task and
+   verdict_task on core 1) are used from both cores, so they become MrsP mutexes with one
+   ceiling per core, the highest priority that takes them there:
+       protocol.MrsP._0[0] = 10;
+       protocol.MrsP._0[1] = 20;
+   The core argument of termina__mutex__init is not used for MrsP.
+
+5. main.c: termina__task__init takes <task>__core; the irq lock is created
+   (termina__app__init_irq_locks, after the mutexes) and tc_pool gets its
+   lock id in termina__app__enable_protection.
+
+6. Makefile: TERMINA_CORES:=2

@@ -1,0 +1,137 @@
+// smp_icusw_4cores: smp_icusw on the 4 cores of the Nexys A7, one job per
+// core:
+//
+//   core 0, TCs:          tc_receiver (the interrupt of the link) -> manager_task
+//   core 1, housekeeping: hk_task (sampling, monitoring, reports)
+//   core 2, TMs:          downlink_task
+//   core 3, ground:       ground_task and verdict_task, the ground of the test
+//
+// The application is the one of smp_icusw; only the cores differ (the patches
+// add them to config.h, and DOWNLINK_CORE and GROUND_CORE in the sources).
+//
+// Platform: rtems5-leon3sf-nexysa7. The receiver takes irq_10, the line that
+// test_raise_irq(0) raises.
+import resources.sensor_array;
+import resources.sys_data_pool;
+import resources.tm_store;
+import resources.hk_subsystem;
+import tasks.manager;
+import tasks.housekeeping;
+import resources.ground_checker;
+import tasks.downlink;
+import tasks.ground;
+import tasks.verdict;
+import handlers.tc_receiver;
+
+resource emu_sensor_array : CEmuSensorArray = {
+    seed = 0
+};
+
+resource sys_data_pool : CSystemDataPool = {
+    param_values = [0; SDP_NUM_PARAMS]
+};
+
+resource tm_store : CTMStore = {
+    tms = [{ service = 0, subtype = 0, data_len = 0, data = [0; TM_DATA_MAX] }; TM_STORE_SIZE],
+    head = 0,
+    count = 0,
+    lost_tms = 0
+};
+
+resource hk_subsystem : CHKSubsystem = {
+    interval = 5,
+    interval_control = 0,
+    reports_enabled = true,
+    report_count = 0,
+    samples = 0,
+    started = false,
+    mon_enabled = 1,
+    mon_above = 0,
+    sys_data_pool_port <-> sys_data_pool,
+    sensor_array_port <-> emu_sensor_array,
+    tm_store_port <-> tm_store
+};
+
+resource ground_checker : CGroundChecker = {
+    acc_reports = 0,
+    exec_reports = 0,
+    alive_reports = 0,
+    startup_events = 0,
+    limit_events_0 = 0,
+    limit_events_1 = 0,
+    early_events_1 = 0,
+    interval_2_done = false,
+    reports_interval_2 = 0,
+    reports_not_2 = 0,
+    hk_off_done = false,
+    hk_on_done = false,
+    reports_while_off = 0,
+    reports_after_on = 0,
+    mon_1_on_done = false,
+    last_report = 0,
+    reports_out_of_order = 0,
+    finished = false
+};
+
+resource tc_pool : Pool<TCDescriptor; 4>;
+
+channel tc_channel : MsgQueue<box TCDescriptor; 4>;
+
+// Sampling every 100 ms; the downlink every 50 ms; the ground's clock
+emitter hk_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 100000 }
+};
+
+emitter downlink_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 50000 }
+};
+
+emitter end_timer : PeriodicTimer = {
+    period = { tv_sec = 4, tv_usec = 0 }
+};
+
+emitter ground_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 100000 }
+};
+
+handler tc_receiver : CTCReceiver = {
+    next = 0,
+    tc_pool_port <-> tc_pool,
+    rx_irq <- irq_10,
+    tc_channel_out -> tc_channel
+};
+
+#[priority(10)]
+task manager_task : CManagerTask = {
+    tm_store_port <-> tm_store,
+    hk_subsystem_port <-> hk_subsystem,
+    tc_pool_port <-> tc_pool,
+    in_tc_channel <- tc_channel
+};
+
+#[priority(20)]
+task hk_task : CHKTask = {
+    hk_subsystem_port <-> hk_subsystem,
+    timer <- hk_timer
+};
+
+#[priority(30)]
+task downlink_task : CDownlinkTask = {
+    tm_store_port <-> tm_store,
+    ground_port <-> ground_checker,
+    timer <- downlink_timer
+};
+
+#[priority(40)]
+task ground_task : CGroundTask = {
+    ticks = 0,
+    sent = 0,
+    timer <- ground_timer
+};
+
+#[priority(50)]
+task verdict_task : CVerdictTask = {
+    tm_store_port <-> tm_store,
+    ground_port <-> ground_checker,
+    end_timer <- end_timer
+};

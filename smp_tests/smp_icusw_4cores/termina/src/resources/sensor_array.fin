@@ -1,0 +1,52 @@
+// The sensors of the ICU, emulated. Sensors 0 and 1 rise by 1 per sample, so
+// that they cross their monitoring limits at known samples (temperature 0
+// from 20, temperature 1 from 25); the others are pseudo-random, as in
+// icusw_demo.
+constexpr SENSOR_ARRAY_SIZE : usize = 10;
+
+interface ISensorArray {
+
+    procedure get_sensor_value(&mut self, idx : usize, sample : u32,
+                               value : &mut Option<u32>);
+
+};
+
+resource class CEmuSensorArray provides ISensorArray {
+
+    seed : u32;
+
+    method get_random_u32(&mut self) -> u32 {
+
+        var next : u32 = self->seed;
+        var rnd : u32;
+
+        next = next * 1103515245 : u32;
+        next = next + 12345 : u32;
+        rnd = (next / 65536 : u32) % 2048 : u32;
+
+        self->seed = next;
+
+        return rnd;
+
+    }
+
+    procedure get_sensor_value(&mut self, idx : usize, sample : u32,
+                               value : &mut Option<u32>) {
+
+        *value = None;
+
+        if idx == 0 {
+            *value = Some(20 + sample);
+        } else if idx == 1 {
+            *value = Some(25 + sample);
+        } else if idx < SENSOR_ARRAY_SIZE {
+            *value = Some(self->get_random_u32());
+        } else {
+            // No such sensor
+        }
+
+        return;
+
+    }
+
+};

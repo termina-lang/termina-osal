@@ -1,0 +1,185 @@
+import common.pus;
+import resources.tm_store;
+import resources.sensor_array;
+import resources.sys_data_pool;
+
+// Housekeeping of the ICU, one cycle per sample (hk_task): reads the
+// sensors into the system data pool, monitors parameters 0 and 1 against
+// their high limits (PUS 12, an event TM(5,4) when one goes above), and every
+// interval samples puts a housekeeping report TM(3,25) in the TM store
+// (PUS 3). The manager changes it through the TCs of services 3 and 12.
+
+// The parameters monitored, and their high limits
+constexpr MON_PARAMS : usize = 2;
+constexpr MON_LIMIT_0 : u32 = 30;
+constexpr MON_LIMIT_1 : u32 = 40;
+
+// The structure (SID) of the only housekeeping report
+constexpr HK_SID : u32 = 1;
+
+function monitoring_limit(param : usize) -> u32 {
+
+    var limit : u32;
+
+    if param == 0 {
+        limit = MON_LIMIT_0;
+    } else {
+        limit = MON_LIMIT_1;
+    }
+
+    return limit;
+
+}
+
+interface IHKSubsystem {
+
+    procedure hk_cycle(&mut self);
+    procedure set_reports(&mut self, enabled : bool);
+    procedure set_interval(&mut self, interval : u32, result : &mut u32);
+    procedure set_monitoring(&mut self, param : u32, enabled : bool, result : &mut u32);
+
+};
+
+resource class CHKSubsystem provides IHKSubsystem {
+
+    interval : u32;
+    interval_control : u32;
+    reports_enabled : bool;
+    report_count : u32;
+    samples : u32;
+    started : bool;
+    // Bit p for parameter p
+    mon_enabled : u32;
+    mon_above : u32;
+
+    sys_data_pool_port : access ISystemDataPool;
+    sensor_array_port : access ISensorArray;
+    tm_store_port : access ITMStore;
+
+    procedure hk_cycle(&mut self) {
+
+        var opt_value : Option<u32> = None;
+
+        // PUS 5: the ICU announces it is running, once
+        if self->started == false {
+            var event : TMDescriptor = { service = ST05, subtype = TM_5_1_INFO, data_len = 1, data = [0; TM_DATA_MAX] };
+            event.data[0] = EV_STARTUP;
+            self->tm_store_port.put(&event);
+            self->started = true;
+        }
+
+        // Sampling
+        for i : usize in 0 .. SENSOR_ARRAY_SIZE {
+            self->sensor_array_port.get_sensor_value(i, self->samples, &mut opt_value);
+            match opt_value {
+                case Some(v) => {
+                    self->sys_data_pool_port.set_param(i, v);
+                }
+                case None => {
+                }
+            }
+        }
+        self->samples = self->samples + 1;
+
+        // PUS 12: one event when a monitored parameter goes above its limit
+        for p : usize in 0 .. MON_PARAMS {
+            let bit : u32 = 1 << (p as u32);
+            if (self->mon_enabled & bit) != 0 {
+                self->sys_data_pool_port.get_param(p, &mut opt_value);
+                match opt_value {
+                    case Some(v) => {
+                        let limit : u32 = monitoring_limit(p);
+                        if v > limit {
+                            if (self->mon_above & bit) == 0 {
+                                var event : TMDescriptor = { service = ST05, subtype = TM_5_4_HIGH, data_len = 4, data = [0; TM_DATA_MAX] };
+                                event.data[0] = EV_LIMIT_EXCEEDED;
+                                event.data[1] = p as u32;
+                                event.data[2] = v;
+                                event.data[3] = limit;
+                                self->tm_store_port.put(&event);
+                            }
+                            self->mon_above = self->mon_above | bit;
+                        } else {
+                            self->mon_above = (self->mon_above | bit) ^ bit;
+                        }
+                    }
+                    case None => {
+                    }
+                }
+            }
+        }
+
+        // PUS 3: the report, every interval samples
+        self->interval_control = self->interval_control + 1;
+        if self->interval_control >= self->interval {
+            self->interval_control = 0;
+            if self->reports_enabled {
+                var report : TMDescriptor = { service = ST03, subtype = TM_3_25_HK_REPORT, data_len = TM_DATA_MAX, data = [0; TM_DATA_MAX] };
+                self->report_count = self->report_count + 1;
+                report.data[0] = HK_SID;
+                report.data[1] = self->interval;
+                report.data[2] = self->report_count;
+                for i : usize in 3 .. TM_DATA_MAX {
+                    self->sys_data_pool_port.get_param(i - 3, &mut opt_value);
+                    match opt_value {
+                        case Some(v) => {
+                            report.data[i] = v;
+                        }
+                        case None => {
+                        }
+                    }
+                }
+                self->tm_store_port.put(&report);
+            }
+        }
+
+        return;
+
+    }
+
+    procedure set_reports(&mut self, enabled : bool) {
+
+        self->reports_enabled = enabled;
+
+        return;
+
+    }
+
+    procedure set_interval(&mut self, interval : u32, result : &mut u32) {
+
+        *result = NO_ERROR;
+
+        if interval == 0 {
+            *result = EXEC_ERR_ARGUMENT;
+        } else {
+            self->interval = interval;
+            self->interval_control = 0;
+        }
+
+        return;
+
+    }
+
+    procedure set_monitoring(&mut self, param : u32, enabled : bool, result : &mut u32) {
+
+        *result = NO_ERROR;
+
+        if param < (MON_PARAMS as u32) {
+            let bit : u32 = 1 << param;
+            if enabled {
+                self->mon_enabled = self->mon_enabled | bit;
+            } else {
+                self->mon_enabled = (self->mon_enabled | bit) ^ bit;
+            }
+            // Checked again from the next sample: a parameter already above
+            // its limit when monitoring starts is reported then
+            self->mon_above = (self->mon_above | bit) ^ bit;
+        } else {
+            *result = EXEC_ERR_ARGUMENT;
+        }
+
+        return;
+
+    }
+
+};

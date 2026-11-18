@@ -1,0 +1,29 @@
+import lib.test;
+import resources.tm_store;
+import resources.ground_checker;
+
+constexpr VERDICT_CORE : u32 = 1;
+
+// The ground's verdict (core 1): once every TC has had time to complete,
+// the final check of what arrived. A task of its own, so that the lines it
+// prints, slow on the board's UART, do not delay the downlink.
+task class CVerdictTask {
+
+    tm_store_port : access ITMStore;
+    ground_port : access IGroundChecker;
+    end_timer : sink TimeVal triggers final_check;
+
+    action final_check(&priv self, _current_time : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+        var lost : u32 = 0;
+
+        test_expect_core(TEST_KIND_TASK, VERDICT_CORE, 15);
+        self->tm_store_port.lost(&mut lost);
+        self->ground_port.final_check(lost);
+
+        return status;
+
+    }
+
+};

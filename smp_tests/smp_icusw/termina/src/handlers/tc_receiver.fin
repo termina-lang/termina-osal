@@ -1,0 +1,41 @@
+import lib.test;
+import common.pus;
+import lib.uplink;
+
+constexpr RECEIVER_CORE : u32 = 0;
+
+// The TC receiver (core 0, the core its interrupt is routed to): at each
+// interrupt it reads the next TC of the link (lib/uplink.fin) into a TC of the
+// pool and passes it to the manager.
+handler class CTCReceiver {
+
+    next : u32;
+    tc_pool_port : access Allocator<TCDescriptor>;
+    rx_irq : sink u32 triggers receive_tc;
+    tc_channel_out : out box TCDescriptor;
+
+    action receive_tc(&priv self, _vector : u32) -> Status<i32> {
+
+        var status : Status<i32> = Success;
+        var opt_tc : Option<box TCDescriptor> = None;
+
+        test_expect_core(TEST_KIND_IRQ, RECEIVER_CORE, 14);
+
+        self->tc_pool_port.alloc(&mut opt_tc);
+
+        match opt_tc {
+            case Some(tc) => {
+                uplink_tc(self->next, &mut tc);
+                self->next = self->next + 1;
+                self->tc_channel_out.send(tc);
+            }
+            case None => {
+                status = Failure(-1);
+            }
+        }
+
+        return status;
+
+    }
+
+};

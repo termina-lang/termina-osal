@@ -1,0 +1,58 @@
+import common.pus;
+
+// PUS 1 acceptance: the TC is for this ICU, its service and subtype exist,
+// and it carries the data its subtype needs. Failure(code) is the code of
+// its TM(1,2)
+function accept_tc(tc : &TCDescriptor) -> Status<u32> {
+
+    var status : Status<u32> = Success;
+    var needed : usize = 0;
+    var known : bool;
+
+    if tc->service == ST17 {
+        known = tc->subtype == TC_17_1_ARE_YOU_ALIVE;
+    } else if tc->service == ST03 {
+        if tc->subtype == TC_3_5_ENABLE_HK {
+            known = true;
+        } else if tc->subtype == TC_3_6_DISABLE_HK {
+            known = true;
+        } else if tc->subtype == TC_3_31_MODIFY_INTERVAL {
+            // The new interval
+            known = true;
+            needed = 1;
+        } else {
+            known = false;
+        }
+    } else if tc->service == ST12 {
+        // The parameter to monitor
+        known = (tc->subtype == TC_12_1_ENABLE_MON) || (tc->subtype == TC_12_2_DISABLE_MON);
+        needed = 1;
+    } else {
+        known = false;
+    }
+
+    if tc->apid != ICU_APID {
+        status = Failure(ACC_ERR_APID);
+    } else if known == false {
+        status = Failure(ACC_ERR_SERVICE);
+    } else if tc->data_len < needed {
+        status = Failure(ACC_ERR_LENGTH);
+    } else {
+        // Accepted
+    }
+
+    return status;
+
+}
+
+// A PUS 1 verification report for TC seq: subtype 1, 2, 7 or 8, and the
+// failure code (NO_ERROR for 1 and 7)
+function verification_tm(subtype : u32, seq : u32, code : u32) -> TMDescriptor {
+
+    var packet : TMDescriptor = { service = ST01, subtype = subtype, data_len = 2, data = [0; TM_DATA_MAX] };
+    packet.data[0] = seq;
+    packet.data[1] = code;
+
+    return packet;
+
+}

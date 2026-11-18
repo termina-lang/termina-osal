@@ -1,0 +1,41 @@
+# What each output line of smp_icusw_4cores means (PRINT=1, common/explain.sh).
+ABOUT smp_icusw_4cores: the ICU of smp_icusw, one job per core: core 0
+ABOUT receives and executes the TCs, core 1 samples, monitors and reports,
+ABOUT core 2 sends the TMs, core 3 is the ground (11 TCs at fixed times).
+ABOUT LOG <service><subtype> <word> is a TM on the link.
+NOTE 1    manager_task received TC seq {v}
+NOTE 2    ground_task sent TC seq {v} (raised the receiver's interrupt)
+PASS 10   manager_task runs on core 0, its core
+PASS 11   hk_task runs on core 1, its core
+PASS 12   downlink_task runs on core 2, its core
+PASS 13   ground_task runs on core 3, its core
+PASS 14   tc_receiver runs on core 0, where its interrupt is routed
+PASS 15   verdict_task runs on core 3, its core
+PASS 20   every TM(1,1)/(1,2) acceptance report is the one the ground expects
+PASS 21   every TM(1,7)/(1,8) execution report is the one the ground expects
+PASS 22   all 11 TCs got their acceptance report
+PASS 23   the 8 accepted TCs got their execution report
+PASS 24   both TC(17,1) got their TM(17,2)
+PASS 25   one startup event TM(5,1)
+PASS 26   one limit event for parameter 0, monitored from the start
+PASS 27   one limit event for parameter 1, and only after TC(12,1) turned its monitoring on again
+PASS 28   after TC(3,31) the reports carry the new interval (one in flight allowed)
+PASS 29   at most one report while TC(3,6) had the reports off
+PASS 30   the reports came back after TC(3,5)
+PASS 31   the report counter only grows
+PASS 32   no TM lost in the TM store
+LOG 101   TM(1,1) TC seq {v} accepted
+LOG 102   TM(1,2) TC seq {v} rejected
+LOG 107   TM(1,7) TC seq {v} executed
+LOG 108   TM(1,8) TC seq {v} failed in execution
+LOG 325   TM(3,25) housekeeping report number {v}
+LOG 501   TM(5,1) informative event {v} (1 = the ICU started)
+LOG 504   TM(5,4) parameter {v} above its limit
+LOG 1702  TM(17,2) I am alive
+LOG 30    acceptance reports received: {v} (expected 11)
+LOG 31    execution reports received: {v} (expected 8)
+LOG 32    reports with the new interval: {v}
+LOG 33    reports while the reports were off: {v} (at most 1)
+LOG 34    reports after they were turned on again: {v}
+DONE 1    ground_task sent the whole schedule
+DONE 2    verdict_task made the final checks of the ground

@@ -1,0 +1,188 @@
+import lib.test;
+import common.pus;
+import lib.uplink;
+import resources.tm_store;
+
+// The sequence counts of the TCs whose completion changes what the ground
+// expects from then on (lib/uplink.fin)
+constexpr SEQ_INTERVAL_2 : u32 = 6;
+constexpr SEQ_HK_OFF : u32 = 8;
+constexpr SEQ_HK_ON : u32 = 9;
+constexpr SEQ_MON_1_ON : u32 = 10;
+constexpr NEW_INTERVAL : u32 = 2;
+
+// TCs the ICU accepts in the schedule, and TC(17,1) among them
+constexpr ACCEPTED_TCS : u32 = 8;
+constexpr ALIVE_TCS : u32 = 2;
+
+// The ground of the test, on the receiving side: checks every TM as it
+// arrives, against the schedule and against the TCs completed before it
+// (receive), and at the end what arrived in total (final_check). Only the
+// downlink task uses it.
+interface IGroundChecker {
+
+    procedure receive(&mut self, packet : &TMDescriptor, word : u32);
+    procedure final_check(&mut self, lost : u32);
+
+};
+
+resource class CGroundChecker provides IGroundChecker {
+
+    acc_reports : u32;
+    exec_reports : u32;
+    alive_reports : u32;
+    startup_events : u32;
+    limit_events_0 : u32;
+    limit_events_1 : u32;
+    early_events_1 : u32;
+    interval_2_done : bool;
+    reports_interval_2 : u32;
+    reports_not_2 : u32;
+    hk_off_done : bool;
+    hk_on_done : bool;
+    reports_while_off : u32;
+    reports_after_on : u32;
+    mon_1_on_done : bool;
+    last_report : u32;
+    reports_out_of_order : u32;
+    finished : bool;
+
+
+    method verification(&mut self, packet : &TMDescriptor) {
+
+        let seq : u32 = packet->data[0];
+        let code : u32 = packet->data[1];
+
+        if packet->subtype == TM_1_1_ACC_OK {
+            self->acc_reports = self->acc_reports + 1;
+            test_check(expected_acceptance(seq) == NO_ERROR, 20);
+        } else if packet->subtype == TM_1_2_ACC_FAIL {
+            self->acc_reports = self->acc_reports + 1;
+            test_check(expected_acceptance(seq) == code, 20);
+        } else if packet->subtype == TM_1_7_EXEC_OK {
+            self->exec_reports = self->exec_reports + 1;
+            test_check(expected_execution(seq) == NO_ERROR, 21);
+            if seq == SEQ_INTERVAL_2 {
+                self->interval_2_done = true;
+            } else if seq == SEQ_HK_OFF {
+                self->hk_off_done = true;
+            } else if seq == SEQ_HK_ON {
+                self->hk_on_done = true;
+            } else if seq == SEQ_MON_1_ON {
+                self->mon_1_on_done = true;
+            } else {
+                // Nothing changes for the ground
+            }
+        } else {
+            self->exec_reports = self->exec_reports + 1;
+            test_check(expected_execution(seq) == code, 21);
+        }
+
+        return;
+
+    }
+
+    method housekeeping(&mut self, packet : &TMDescriptor) {
+
+        let interval : u32 = packet->data[1];
+        let count : u32 = packet->data[2];
+
+        if count <= self->last_report {
+            self->reports_out_of_order = self->reports_out_of_order + 1;
+        }
+        self->last_report = count;
+
+        // After a TC completes, one report already taken may still arrive
+        // with the old setting: the ground allows one
+        if self->hk_on_done {
+            self->reports_after_on = self->reports_after_on + 1;
+        } else if self->hk_off_done {
+            self->reports_while_off = self->reports_while_off + 1;
+        } else {
+            // Before the reports stop
+        }
+
+        if self->interval_2_done {
+            if interval == NEW_INTERVAL {
+                self->reports_interval_2 = self->reports_interval_2 + 1;
+            } else {
+                self->reports_not_2 = self->reports_not_2 + 1;
+            }
+        }
+
+        return;
+
+    }
+
+    method event(&mut self, packet : &TMDescriptor) {
+
+        if packet->subtype == TM_5_1_INFO {
+            if packet->data[0] == EV_STARTUP {
+                self->startup_events = self->startup_events + 1;
+            }
+        } else if packet->data[1] == 0 {
+            self->limit_events_0 = self->limit_events_0 + 1;
+        } else {
+            self->limit_events_1 = self->limit_events_1 + 1;
+            if self->mon_1_on_done == false {
+                self->early_events_1 = self->early_events_1 + 1;
+            }
+        }
+
+        return;
+
+    }
+
+    procedure receive(&mut self, packet : &TMDescriptor, word : u32) {
+
+        // The TM on the link: LOG <service * 100 + subtype> <word>, until the
+        // final check (the TMs that follow are not checked)
+        if self->finished == false {
+            test_log((packet->service * 100) + packet->subtype, word);
+        }
+
+        if packet->service == ST01 {
+            self->verification(packet);
+        } else if packet->service == ST03 {
+            self->housekeeping(packet);
+        } else if packet->service == ST05 {
+            self->event(packet);
+        } else if packet->service == ST17 {
+            self->alive_reports = self->alive_reports + 1;
+        } else {
+            // Not a TM of this ICU
+            test_check(false, 20);
+        }
+
+        return;
+
+    }
+
+    procedure final_check(&mut self, lost : u32) {
+
+        if self->finished == false {
+            test_log(30, self->acc_reports);
+            test_check(self->acc_reports == UPLINK_TCS, 22);
+            test_log(31, self->exec_reports);
+            test_check(self->exec_reports == ACCEPTED_TCS, 23);
+            test_check(self->alive_reports == ALIVE_TCS, 24);
+            test_check(self->startup_events == 1, 25);
+            test_check(self->limit_events_0 == 1, 26);
+            test_check((self->limit_events_1 == 1) && (self->early_events_1 == 0), 27);
+            test_log(32, self->reports_interval_2);
+            test_check((self->reports_interval_2 > 0) && (self->reports_not_2 <= 1), 28);
+            test_log(33, self->reports_while_off);
+            test_check(self->reports_while_off <= 1, 29);
+            test_log(34, self->reports_after_on);
+            test_check(self->reports_after_on > 0, 30);
+            test_check(self->reports_out_of_order == 0, 31);
+            test_check(lost == 0, 32);
+            self->finished = true;
+            test_done(2);
+        }
+
+        return;
+
+    }
+
+};

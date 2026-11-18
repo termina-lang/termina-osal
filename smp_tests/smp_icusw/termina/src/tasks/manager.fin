@@ -1,0 +1,70 @@
+import lib.test;
+import common.pus;
+import lib.accept;
+import resources.tm_store;
+import resources.hk_subsystem;
+
+constexpr MANAGER_CORE : u32 = 0;
+
+// The TC manager (core 0): checks each TC (TM(1,1) or TM(1,2)), executes the
+// accepted ones and reports how it went (TM(1,7) or TM(1,8)).
+task class CManagerTask {
+
+    tm_store_port : access ITMStore;
+    hk_subsystem_port : access IHKSubsystem;
+    tc_pool_port : access Allocator<TCDescriptor>;
+    in_tc_channel : in box TCDescriptor triggers process_tc;
+
+    action process_tc(&priv self, tc : box TCDescriptor) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TASK, MANAGER_CORE, 10);
+        test_note(1, tc.seq);
+
+        let tc_accept : Status<u32> = accept_tc(&tc);
+
+        match tc_accept {
+            case Failure(code) => {
+                let packet : TMDescriptor = verification_tm(TM_1_2_ACC_FAIL, tc.seq, code);
+                self->tm_store_port.put(&packet);
+            }
+            case Success => {
+                let accepted : TMDescriptor = verification_tm(TM_1_1_ACC_OK, tc.seq, NO_ERROR);
+                self->tm_store_port.put(&accepted);
+
+                var result : u32 = NO_ERROR;
+                if tc.service == ST17 {
+                    // PUS 17: the answer is the report itself
+                    let alive : TMDescriptor = { service = ST17, subtype = TM_17_2_I_AM_ALIVE, data_len = 0, data = [0; TM_DATA_MAX] };
+                    self->tm_store_port.put(&alive);
+                } else if tc.service == ST03 {
+                    if tc.subtype == TC_3_5_ENABLE_HK {
+                        self->hk_subsystem_port.set_reports(true);
+                    } else if tc.subtype == TC_3_6_DISABLE_HK {
+                        self->hk_subsystem_port.set_reports(false);
+                    } else {
+                        self->hk_subsystem_port.set_interval(tc.data[0], &mut result);
+                    }
+                } else {
+                    let enable : bool = tc.subtype == TC_12_1_ENABLE_MON;
+                    self->hk_subsystem_port.set_monitoring(tc.data[0], enable, &mut result);
+                }
+
+                if result == NO_ERROR {
+                    let done : TMDescriptor = verification_tm(TM_1_7_EXEC_OK, tc.seq, NO_ERROR);
+                    self->tm_store_port.put(&done);
+                } else {
+                    let failed : TMDescriptor = verification_tm(TM_1_8_EXEC_FAIL, tc.seq, result);
+                    self->tm_store_port.put(&failed);
+                }
+            }
+        }
+
+        self->tc_pool_port.free(tc);
+
+        return status;
+
+    }
+
+};

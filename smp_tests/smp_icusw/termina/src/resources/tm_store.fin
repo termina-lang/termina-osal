@@ -1,0 +1,59 @@
+import common.pus;
+
+// The TMs waiting for the downlink, oldest first. Both cores put TMs in it;
+// the downlink task takes them.
+constexpr TM_STORE_SIZE : usize = 32;
+
+interface ITMStore {
+
+    procedure put(&mut self, packet : &TMDescriptor);
+    procedure take(&mut self, packet : &mut TMDescriptor, got : &mut bool);
+    procedure lost(&mut self, count : &mut u32);
+
+};
+
+resource class CTMStore provides ITMStore {
+
+    tms : [TMDescriptor; TM_STORE_SIZE];
+    head : usize;
+    count : usize;
+    lost_tms : u32;
+
+    procedure put(&mut self, packet : &TMDescriptor) {
+
+        if self->count < TM_STORE_SIZE {
+            let slot : usize = (self->head + self->count) % TM_STORE_SIZE;
+            self->tms[slot] = *packet;
+            self->count = self->count + 1;
+        } else {
+            self->lost_tms = self->lost_tms + 1;
+        }
+
+        return;
+
+    }
+
+    procedure take(&mut self, packet : &mut TMDescriptor, got : &mut bool) {
+
+        *got = false;
+
+        if self->count > 0 {
+            *packet = self->tms[self->head];
+            self->head = (self->head + 1) % TM_STORE_SIZE;
+            self->count = self->count - 1;
+            *got = true;
+        }
+
+        return;
+
+    }
+
+    procedure lost(&mut self, count : &mut u32) {
+
+        *count = self->lost_tms;
+
+        return;
+
+    }
+
+};
