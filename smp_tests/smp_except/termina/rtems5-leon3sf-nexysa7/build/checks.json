@@ -26,11 +26,11 @@
             "obligations": [
                 {
                     "start": {
-                        "line": 30,
+                        "line": 31,
                         "column": 30
                     },
                     "end": {
-                        "line": 30,
+                        "line": 31,
                         "column": 61
                     },
                     "property": "index-in-bounds",
@@ -38,11 +38,11 @@
                 },
                 {
                     "start": {
-                        "line": 31,
+                        "line": 32,
                         "column": 9
                     },
                     "end": {
-                        "line": 31,
+                        "line": 32,
                         "column": 41
                     },
                     "property": "index-in-bounds",

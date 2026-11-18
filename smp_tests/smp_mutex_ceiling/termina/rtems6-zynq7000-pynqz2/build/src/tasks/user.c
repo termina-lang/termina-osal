@@ -17,6 +17,8 @@ Status__i32 CUser__tick(const termina__event_t * const termina__ev,
 
     self->value_port.get(termina__ev, self->value_port._that, &value);
 
+    test_note(self->tag, value);
+
     return status;
 
 }

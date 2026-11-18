@@ -1,0 +1,17 @@
+# What each output line of smp_fatal means (PRINT=1, common/explain.sh).
+ABOUT smp_fatal: one build per way of ending (TEST_FATAL_CASE). faulty_task
+ABOUT (core 0) starts heartbeat_task (core 1) at round 24 and ends the system
+ABOUT the way of the case at round 25. The handler must run at most once and
+ABOUT Termina must end the system.
+NOTE 2    faulty_task told heartbeat_task to start (round {v})
+NOTE 1    faulty_task ends the system the way of this case now (round {v})
+NOTE 3    the system_except handler runs (call {v})
+PASS 50   faulty_task runs on core 0, its core
+PASS 51   heartbeat_task runs on core 1, its core
+PASS 52   the system_except handler runs for the first time (a second run would be FAIL 52)
+LOG 2     heartbeat of core 1, step {v}
+LOG 900   the exception handling started on core {v}: nothing else may log now
+LOG 920   the fatal extension of RTEMS ran: source {v}
+LOG 921   fatal code {v}
+LOG 922   times the fatal extension ran: {v}
+DONE 9    the system_except handler finished

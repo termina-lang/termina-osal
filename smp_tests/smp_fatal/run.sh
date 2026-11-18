@@ -120,6 +120,19 @@ only=${1:-$PLATFORMS}
 
 for PLATFORM in $only; do
     export PLATFORM
+    # Every check below reads what the test prints
+    if [ -n "${MUTE:-}" ]; then
+        echo "[smp_fatal $PLATFORM] SKIPPED: muted, nothing to check (./test.sh -d -m to step through a case)"
+        continue
+    fi
+    # The end of each case is read from TSIM (TSIM_AFTER); on the Nexys A7 it
+    # is followed with ./trace.sh board instead
+    case ${BOARD:+board-}$PLATFORM in
+        board-rtems5*)
+            echo "[smp_fatal $PLATFORM] SKIPPED: TSIM only; on the board use ../trace.sh board all"
+            continue
+            ;;
+    esac
     while read -r n name source code passes handler end; do
         [ -n "$n" ] || continue
         if [ $# -gt 0 ]; then

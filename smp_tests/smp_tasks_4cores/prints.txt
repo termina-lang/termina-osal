@@ -1,0 +1,22 @@
+# What each output line of smp_tasks_4cores means (PRINT=1, common/explain.sh).
+ABOUT smp_tasks_4cores: ring_0 (core 0) sends 0, 1, 2... that ring_1 (core 1)
+ABOUT and ring_2 (core 2) pass on and ring_3 (core 3) checks. Cores 1 and 3
+ABOUT also have a lower priority task created first: the ring task must still
+ABOUT begin first there.
+NOTE 1    ring_0 (core 0) sends {v}
+NOTE 2    ring_1 (core 1) passes {v} on
+NOTE 3    ring_2 (core 2) passes {v} on
+NOTE 4    ring_3 (core 3) received {v}, in order
+PASS 1    ring_0 runs on core 0, its core
+PASS 2    ring_1 runs on core 1, its core
+PASS 3    ring_2 runs on core 2, its core
+PASS 4    ring_3 runs on core 3, its core
+PASS 6    every value went round the 4 cores in order
+PASS 61   on core 0 the first task to begin is its highest priority one
+PASS 62   on core 1 the first task to begin is its highest priority one
+PASS 63   on core 2 the first task to begin is its highest priority one
+PASS 64   on core 3 the first task to begin is its highest priority one
+BENCH 70  how much later than core 0 the first task of each core begins
+DONE 1    ring_0 sent its 20 values
+DONE 2    ring_3 received all of them
+DONE 9    every task has begun: start report printed

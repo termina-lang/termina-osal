@@ -23,6 +23,7 @@ task class CAdder {
                 self->counter_port.add(1);
             }
             self->rounds = self->rounds + 1;
+            test_note(self->tag, self->rounds);
         } else {
             test_done(self->done_id);
         }

@@ -24,6 +24,8 @@ Status__i32 CBoot__tick(const termina__event_t * const termina__ev,
 
         test_check(partitioned, 12U);
 
+        test_note(1U, processors);
+
         self->checked = true;
 
         test_done(1U);

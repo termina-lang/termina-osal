@@ -25,6 +25,7 @@ task class CRingFirst {
         }
 
         // A send can only end an execution path
+        test_note(self->tag, value);
         self->next_out.send(value);
 
         return status;
@@ -47,6 +48,7 @@ task class CRingMiddle {
 
         test_expect_core(TEST_KIND_TASK, self->core, self->tag);
 
+        test_note(self->tag, value);
         self->next_out.send(value);
 
         return status;
@@ -69,6 +71,7 @@ task class CRingLast {
 
         test_expect_core(TEST_KIND_TASK, self->core, self->tag);
         test_check(value == self->expected, 6);
+        test_note(self->tag, value);
 
         if self->expected < RING_ROUNDS {
             self->expected = self->expected + 1;

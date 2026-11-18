@@ -15,6 +15,7 @@ task class CTicker {
         if self->count < TICKER_ROUNDS {
             test_expect_core(TEST_KIND_TASK, TICKER_CORE, 4);
             self->count = self->count + 1;
+            test_note(4, self->count);
         } else {
             test_done(3);
         }

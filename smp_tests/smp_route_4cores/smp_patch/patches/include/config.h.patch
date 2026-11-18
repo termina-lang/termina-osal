@@ -1,0 +1,41 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -19,6 +19,14 @@
+ #define checker_task__task_id 0
+ #define raiser_task__task_id 1
+ 
++#define checker_task__core 2
++#define raiser_task__core 0
++
++#define irq_10_counter__irq_lock_id 0
++#define irq_11_counter__irq_lock_id 1
++#define irq_12_counter__irq_lock_id 2
++#define irq_13_counter__irq_lock_id 3
++
+ #define irq_10_handler__handler_id 0
+ #define irq_11_handler__handler_id 1
+ #define irq_12_handler__handler_id 2
+@@ -40,6 +48,14 @@
+ #define tick_core_2_timer__timer_id 4
+ #define tick_core_3_timer__timer_id 5
+ 
++// Core of each interrupt, indexed by vector, and of each periodic timer,
++// indexed by timer id
++#define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 3U, [11] = 2U, [12] = 1U, [13] = 0U }
++
++#define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 2U, 0U, 0U, 1U, 2U, 3U }
++
++#define TERMINA__APP_CONFIG__CORES 4
++
+ #define TERMINA__APP_CONFIG__POOLS 0
+ 
+ #define TERMINA__APP_CONFIG__TASKS 2
+@@ -48,6 +64,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 0
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 4
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 4
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

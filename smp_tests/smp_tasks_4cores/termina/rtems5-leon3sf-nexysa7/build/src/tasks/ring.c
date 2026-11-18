@@ -25,6 +25,8 @@ Status__i32 CRingFirst__tick(const termina__event_t * const termina__ev,
 
     }
 
+    test_note(self->tag, value);
+
     termina__out_port__send(termina__ev, self->next_out, (const void *)&value);
 
     return status;
@@ -102,6 +104,8 @@ Status__i32 CRingMiddle__pass(const termina__event_t * const termina__ev,
     const Status__i32 status = { ._variant = Status__Success };
 
     test_expect_core(0U, self->core, self->tag);
+
+    test_note(self->tag, value);
 
     termina__out_port__send(termina__ev, self->next_out, (const void *)&value);
 
@@ -186,6 +190,8 @@ Status__i32 CRingLast__receive(const termina__event_t * const termina__ev,
     test_expect_core(0U, self->core, self->tag);
 
     test_check(value == self->expected, 6U);
+
+    test_note(self->tag, value);
 
     if (self->expected < 20U) {
         

@@ -1,0 +1,33 @@
+import lib.test;
+
+constexpr RAISER_CORE : u32 = 0;
+constexpr RAISE_ROUNDS : u32 = 20;
+
+// Raises test interrupts 0 to 3 (irq_10 to irq_13) once per round.
+// test_raise_irq forces the line on every core: only the routed core may take
+// it, so each handler must count exactly one per round
+task class CRaiser {
+
+    rounds : u32;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        if self->rounds < RAISE_ROUNDS {
+            test_expect_core(TEST_KIND_TASK, RAISER_CORE, 60);
+            for n : u32 in 0 .. 4 {
+                test_raise_irq(n);
+            }
+            self->rounds = self->rounds + 1;
+            test_note(1, self->rounds);
+        } else {
+            test_done(1);
+        }
+
+        return status;
+
+    }
+
+};

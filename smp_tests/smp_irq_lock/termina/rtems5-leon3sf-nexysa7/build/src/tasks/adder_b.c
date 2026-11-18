@@ -27,6 +27,8 @@ Status__i32 CAdderB__tick(const termina__event_t * const termina__ev,
 
         self->rounds = self->rounds + 1U;
 
+        test_note(2U, self->rounds);
+
     } else {
         
         test_done(2U);

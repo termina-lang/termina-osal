@@ -5,6 +5,8 @@
 #include <termina/shared/interrupt.h>
 #include <termina/shared/msg_queue.h>
 
+#include <termina/os/rtems/interrupt.h>
+
 #include <rtems.h>
 #include <rtems/irq-extension.h>
 
@@ -82,6 +84,15 @@ void termina__interrupt_os__init(const termina__id_t interrupt_id,
         *status = termina__error__os_failure;
 
     }
+
+#if defined(RTEMS_SMP)
+    // After the install, which enables the vector on the boot core
+    if (termina__error__none == *status) {
+
+        termina__rtems__platform__interrupt_set_core(interrupt_id, interrupt->core, status);
+
+    }
+#endif
 
     return;
 

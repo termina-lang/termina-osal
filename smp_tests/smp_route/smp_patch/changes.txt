@@ -1,0 +1,97 @@
+smp_route: changes made by the patches
+======================================
+
+patch.sh copies ../termina/<platform>/build (the output of today's
+transpiler, created by ../tbuild.sh) to build/<platform> and applies the
+patches below, the same for every platform. They add what the transpiler must
+generate for an application with interrupts and periodic timers on 2 cores
+(plan steps 7 and 8):
+
+    patches/include/config.h.patch    changes 1 to 5
+    patches/main.c.patch              changes 6 and 7
+    patches/Makefile.patch            change 8
+
+The application: raiser_task (core 0) raises two test interrupts per round,
+one routed to core 1 and one to core 0; their handlers check their core and
+count, and checker_task (core 1) checks each count is one per round. Two
+timers with handlers check that they expire on their own core.
+
+
+1. include/config.h: the core of each interrupt (new)
+-----------------------------------------------------
+
+    #if defined(__sparc__)
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 1U, [11] = 0U }
+    #else
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [61] = 1U, [62] = 0U }
+    #endif
+
+An array initializer indexed by vector (the first argument of
+termina__interrupt__init). The transpiler writes only the line of its
+platform: the #if exists only because the patches are shared and the vectors
+differ (irq_10/irq_11 on LEON3, fpga_0_irq/fpga_1_irq on Zynq). Vectors not
+listed go to core 0, and so does every interrupt when the line is missing.
+
+
+2. include/config.h: the core of each periodic timer (new)
+----------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 1U, 0U, 0U, 1U }
+
+Indexed by timer id: checker_timer, raise_timer, tick_core_0_timer,
+tick_core_1_timer. A timer connected to a task goes on the core of the task;
+one connected to a handler, on the core the handler must run on. Missing line:
+every timer on core 0.
+
+
+3. include/config.h: the core of each task
+------------------------------------------
+
+    #define checker_task__core 1
+    #define raiser_task__core 0
+
+As in smp_tasks (step 5).
+
+
+4. include/config.h: the number of cores
+----------------------------------------
+
+    #define TERMINA__APP_CONFIG__CORES 2
+
+
+5. include/config.h: the irq locks
+----------------------------------
+
+    #define core_0_counter__irq_lock_id 0
+    #define core_1_counter__irq_lock_id 1
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 2
+
+As in smp_irq_lock (step 3): each counter is shared with a handler.
+
+
+6. main.c: termina__task__init takes the core
+---------------------------------------------
+
+<task>__core just before status, as in smp_tasks.
+
+
+7. main.c: the irq locks
+------------------------
+
+termina__app__init_irq_locks creates both locks after the message queues, and
+termina__app__enable_protection gives each counter its lock id, as in
+smp_irq_lock.
+
+
+8. Makefile: the number of cores for the platform
+-------------------------------------------------
+
+    TERMINA_CORES:=2
+
+
+termina__interrupt__init and termina__periodic_timer__init are not changed:
+the OSAL reads the cores from config.h.
+
+On the QEMU BSP of the Zynq the boot processor runs every core's timers from
+its own tick, so there test_expect_core expects core 0 for timers; TSIM, the
+Nexys A7 and the real PYNQ-Z2 BSP tick on each core.

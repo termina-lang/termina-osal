@@ -50,8 +50,50 @@ smp_tests/
 | `smp_tasks_4cores` | tasks on cores, 4 cores | the Nexys A7 only: a task on each core passes a sequence through channels from core 0 to core 3, which checks the order; each task checks its core; on cores 1 and 3 a lower priority task created first must still begin after the ring task |
 | `smp_mutex_4cores` | mutexes, 4 cores | the Nexys A7 only: an MrsP mutex with one user on each core (ceilings for 4 schedulers) and a Ceiling mutex created for core 3, which leaves Init on core 3 when it creates the MrsP one; each counter must reach its exact total, and on each core the first holder must run at that core's ceiling (`PASS 40`-`43`) |
 | `smp_except_4cores` | quiesce, 4 cores | the Nexys A7 only: an exception on core 2 while cores 0, 1 and 3 log on their own: none of them may log after the exception (no `FAIL 999`), and at the end GRMON finds core 2 in `termina__exec__reboot` and the other three in `termina__rtems__exec__park` |
+| `smp_route` | interrupts and timers on cores (steps 7 and 8) | a task on core 0 raises an interrupt routed to core 1 and one routed to core 0, 20 times: each handler checks its core, and each count must be exactly 20 (no other core took it); a timer on each core checks, from its handler, that it expires on that core (on the QEMU BSP of the Zynq, which ticks only on core 0, it expects core 0) |
+| `smp_route_4cores` | interrupts and timers, 4 cores | the Nexys A7 only: `smp_route` with `irq_10` to `irq_13` routed to cores 3, 2, 1 and 0 and a timer on each core |
 
 ## Running
+
+The easy way is `test.sh`. Without arguments it is a menu: the tests with a
+number, the current settings, and a prompt. Type the tests to run (`3`,
+`1 4 7`, `2-5`, `a`), or `s` and setting letters in any order to switch
+them on or off (`s bpd` = board, print, debug; `s20` = 20 s; `s c` = all
+off); after each run the menu comes back with the same settings. The
+letters: `b` board, `p` print, `t` trace, `d` debug, `g` gdb, `o` -O0, `m` mute,
+`n`/`y` only nx7/pyn, `r` reprogram before the next run, `e` reprogram and
+retry on a board error. The options below set the same things from the
+command line, and tests given as arguments run once, with no menu.
+
+```sh
+./test.sh                          # pick from the list: 3, 1 4 7, 2-5 or a (all)
+./test.sh -nx7 -p smp_route        # LEON3 only, with what each line means
+./test.sh -b -p 12                 # test 12 on the Nexys A7
+./test.sh -d -b smp_route          # load it on the board and stop at the GRMON prompt
+./test.sh -a                       # every test
+```
+
+| Option | |
+| --- | --- |
+| `-nx7`, `-pyn` | only the LEON3 build (`rtems5-leon3sf-nexysa7`) or only the Zynq one (`rtems6-zynq7000-pynqz2`) |
+| `-b` | LEON3 on the Nexys A7 through GRMON instead of TSIM (the Zynq builds stay on QEMU) |
+| `-p` | after each run, what each line means, with notes of key moments (see Seeing what happens) |
+| `-t` | with the trace of the OSAL paths (see Tracing the OSAL paths) |
+| `-d` | debug one test by hand: it is built and loaded, stopped, in the TSIM console, at the GRMON prompt (`-b`) or in QEMU waiting for GDB; it prints the commands to start with. For `smp_fatal` it asks which case |
+| `-g` | with `-d`: TSIM or GRMON wait for GDB instead |
+| `-O0` | build with `-O0 -g3`, easier to step |
+| `-m` | mute: the test helpers print nothing and take no lock (no `PASS`, `LOG`, `DONE`), so that stepping meets no printing code; turns `-p` and `-t` off. A run is reported as `RAN`, not checked |
+| `-s <s>` | run time in seconds instead of the test's own |
+| `-r` | reprogram the FPGA over JTAG first: a hard reset of the board |
+| `-R` | when GRMON cannot use the board, reprogram it and run the test again |
+| `-l`, `-h` | list the tests, help |
+
+`-r` and `-R` need `local.conf`, which git ignores: copy
+`local.conf.example` and set where `prog.sh`, the board design and Vivado are.
+A board error (GRMON cannot read the design, or the memory calibration fails)
+is reported as `[board error]` and needs a reprogram.
+
+Each test also runs on its own:
 
 ```sh
 ./smp_irq_lock/run.sh                           # one test, every platform
@@ -78,9 +120,12 @@ not from `run.sh`: the simulated processors may differ on purpose.
 `BOARD=1` runs the LEON3 build on the board instead of TSIM, for any test
 (`BOARD=1 ./run_all.sh` too; the Zynq builds still run on QEMU). It resets the
 memory delays and calibrates them (`ddr2delay reset`, `ddr2delay scan`) before
-each load, and stops GRMON when the run time is over. The `_4cores` tests need
+each load, and stops GRMON when the run time is over: at least 30 s, since
+the calibration and the load take about 20. The `_4cores` tests need
 it: TSIM runs at most 2 processors and QEMU's Zynq 2, so without `BOARD=1`
-they print `SKIPPED`. The board's UART is slow: a test whose tasks print a lot
+they print `SKIPPED`. Two checks exist only on TSIM and print `SKIPPED` with
+`BOARD=1`: `smp_boot` with a core missing (the board always has its 4) and
+`smp_fatal`, whose end is read from TSIM (on the board, `./trace.sh board`). The board's UART is slow: a test whose tasks print a lot
 between timer ticks can overrun its timers there and not on TSIM.
 
 On QEMU the test is built with the `xilinx_zynq_a9_qemu` board support
@@ -133,6 +178,39 @@ The owner of an event that a periodic timer delivers is not reliable:
 today's generated code leaves `timer_connection.task.task_id` uninitialized,
 so `res_lock task=<n>` may show any number for those calls.
 
+## Seeing what happens
+
+```sh
+PRINT=1 ./smp_route/run.sh                    # one test
+PRINT=1 ./run_all.sh                          # all of them
+PRINT=1 BOARD=1 ./smp_route_4cores/run.sh     # on the Nexys A7
+```
+
+`PRINT=1` prints, after each run, the output of the test with what each line
+means, also kept in `<test>/print-<platform>-<n>cpu.log`:
+
+```
+PASS 62                          irq_core_1_handler ran on core 1: the interrupt was routed there
+NOTE 1 2 c0 t=41ms               raiser_task raised both test interrupts, round 2 of 20
+```
+
+- The meanings come from `<test>/prints.txt`, one line per output line
+  (`PASS <tag> <text>`, `LOG <tag> <text>` with `{v}` for the value, ...,
+  and `ABOUT` lines for the heading). `common/explain.sh <prints.txt> <log>`
+  does the same on any run log.
+- `NOTE <tag> <value> c<core> t=<ms>` lines mark moments that have no check
+  (a round done, an interrupt taken). The Termina sources call
+  `test_note(tag, value)`; it prints only with `PRINT=1`, and only the first
+  3 times per tag (`PRINT_BUDGET=<n>` changes it).
+- Timing: the program prints only the short lines, never the explanations.
+  With `PRINT=1` on RTEMS every line of the helpers goes to a ring in memory
+  and the idle thread of each core prints it, so no task or handler waits for
+  the UART (on the board a line takes about 6 ms, and printing them at once
+  made `smp_route_4cores` overrun its timers). A busy core prints nothing, so
+  lines may show up late; `t=` is when the note happened. From the exception
+  handling on, the lines print at once again.
+- Without `PRINT`, `test_note` does nothing and the output is as before.
+
 ## Running a test by hand
 
 ```sh
@@ -162,6 +240,9 @@ its `CPUS` (2 when it has none). `-O0` builds with `-O0 -g3`
   `break ...`, `continue`. `info threads` shows one thread per core.
 
 The script prints these commands, with the path of the binary, when it starts.
+
+`./test.sh -d` does the same, also on the board (`-b`: GRMON prompt), with
+the compiler and linker options of the test's `run.sh`.
 
 ## Following how the system ends
 
@@ -211,6 +292,7 @@ patch no longer applies, `patch` says which file: redo that change in
    `smp_patch/build/<platform>`, run `./smp_patch/patch.sh save <platform>`,
    write `changes.txt`.
 4. Write `expected.txt` and adjust the first lines of `run.sh`.
+5. Write `prints.txt`: what each output line means (see Seeing what happens).
 
 ## Output of the helpers
 
@@ -220,5 +302,7 @@ patch no longer applies, `patch` says which file: redo that change in
 | `LOG <tag> <value>` | `test_log` |
 | `LOG 910 <source>`, `LOG 911 <code>` | a kernel failure, in tests linked with `--wrap=termina__except__kernel_failure` |
 | `DONE <id>` | `test_done` |
+| `NOTE <tag> <value> c<core> t=<ms>` | `test_note`, only with `PRINT=1` |
+| `LOST <n> lines` | with `PRINT=1`, the ring was full and lines were dropped |
 
 The full list of helpers is in `common/test.fin`.

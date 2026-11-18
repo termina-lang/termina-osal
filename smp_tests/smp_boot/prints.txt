@@ -1,0 +1,11 @@
+# What each output line of smp_boot means (PRINT=1, common/explain.sh).
+ABOUT smp_boot: built for 2 cores, everything on core 0. boot_task checks it
+ABOUT runs on core 0, that RTEMS runs 2 processors and that each has a
+ABOUT scheduler of its own. Run with 1 processor, RTEMS must stop at boot.
+NOTE 1    boot_task sees {v} processor(s) running
+PASS 10   boot_task runs on core 0, its core
+PASS 11   RTEMS runs the 2 processors the application is built for
+PASS 12   each processor has its own scheduler, which owns only that processor
+DONE 1    boot_task made its checks
+LOG 910   RTEMS stopped at boot: fatal source {v} (10 = SMP)
+LOG 911   fatal code {v} (1 = a mandatory processor is missing)

@@ -7,10 +7,19 @@
 #   PLATFORM   OSAL platform to build for (e.g. rtems5-leon3sf-nexysa7)
 #   CPUS       processors simulated by TSIM or QEMU
 #   SECONDS    run time: simulated on TSIM, real on QEMU and posix-gcc
+#   TEST_SECONDS  overrides SECONDS (./test.sh -s)
 #   EXPECTED   file of expected lines, in TEST_DIR (default expected.txt)
 #   TRACE      1 to build with the trace of test_support.c (run.sh -debug):
 #              the TRACE lines also go to TEST_DIR/trace-<platform>-<CPUS>cpu.log
 #   TRACE_BUDGET  lines printed per frequent event and core (default 10)
+#   PRINT      1 to build with the notes of key moments (test_note) and, after
+#              the run, print the output of the test with what each line
+#              means (TEST_DIR/prints.txt); also kept in
+#              TEST_DIR/print-<platform>-<CPUS>cpu.log
+#   PRINT_BUDGET  notes printed per tag (default 3)
+#   MUTE       1 to build the helpers silent (-DTEST_SILENT): they print
+#              nothing and take no lock, for stepping through the program
+#              (./test.sh -m). Turns TRACE and PRINT off; a run is not checked
 #   TRACE_WAIT_NS a lock taken after longer than this counts as a wait
 #                 (default 10000)
 #   CONSOLE    1 to start the simulator stopped, in this terminal, instead of
@@ -26,9 +35,12 @@
 #   TEST_LDFLAGS more options for the linker
 #   TSIM_AFTER   TSIM commands run after the test, one per line, with their
 #                output in the run log
+#   GRMON        the GRMON command (default: grmon -digilent -u -nb)
 #   BOARD        1 to run a LEON3 build on the Nexys A7 through GRMON instead
-#                of TSIM, for SECONDS of real time (the board has 4 cores;
-#                TSIM runs at most 2). Only one GRMON can use the board
+#                of TSIM, for SECONDS of real time but at least 30 s, which
+#                the memory calibration and the load take most of (the board
+#                has 4 cores; TSIM runs at most 2). Only one GRMON can use the
+#                board
 #
 # The test passes when the output has no FAIL line and contains every line of
 # TEST_DIR/$EXPECTED; its BENCH lines are printed, not checked. Build and run
@@ -49,12 +61,22 @@
 
 set -eu
 
+COMMON_DIR=$(cd "$(dirname "$0")" && pwd)
+GRMON=${GRMON:-grmon -digilent -u -nb}
+SECONDS=${TEST_SECONDS:-$SECONDS}
 OSAL_DIR=${OSAL_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
 TSIM=${TSIM:-tsim-leon3}
 QEMU=${QEMU:-/opt/qemu/bin/qemu-system-arm}
 RTEMS6_BSP_BASE=${RTEMS6_BSP_BASE:-xilinx_zynq_a9_qemu}
 EXPECTED=${EXPECTED:-expected.txt}
 TRACE=${TRACE:-}
+PRINT=${PRINT:-}
+MUTE=${MUTE:-}
+if [ -n "$MUTE" ]; then
+    # The trace and the notes print through the helpers, and add their code
+    TRACE=
+    PRINT=
+fi
 
 # The OSAL functions the trace wraps (see test_support.c). The platforms only
 # append to CFLAGS and LDFLAGS, so the values given here through the
@@ -72,6 +94,7 @@ app=$TEST_DIR/smp_patch/build/$PLATFORM
 build_log=$TEST_DIR/build-$PLATFORM.log
 run_log=$TEST_DIR/run-$PLATFORM-${CPUS}cpu.log
 trace_log=$TEST_DIR/trace-$PLATFORM-${CPUS}cpu.log
+print_log=$TEST_DIR/print-$PLATFORM-${CPUS}cpu.log
 
 trace_cflags=
 trace_ldflags=
@@ -82,10 +105,26 @@ if [ -n "$TRACE" ]; then
     done
 fi
 
+# The notes are short and limited to PRINT_BUDGET per tag, the idle thread
+# prints them, and their explanations are attached after the run: the slow
+# UART changes the timing of the tasks and handlers as little as possible
+if [ -n "$MUTE" ]; then
+    trace_cflags="$trace_cflags -DTEST_SILENT"
+fi
+
+if [ -n "$PRINT" ]; then
+    trace_cflags="$trace_cflags -DTEST_NOTES${PRINT_BUDGET:+ -DTEST_NOTE_BUDGET=${PRINT_BUDGET}U}"
+    # The idle thread of each core prints the notes (test_support.c)
+    case $PLATFORM in
+        rtems5*) trace_ldflags="$trace_ldflags -Wl,--wrap=bsp_idle_thread" ;;
+        rtems6*) trace_ldflags="$trace_ldflags -Wl,--wrap=_CPU_Thread_Idle_body" ;;
+    esac
+fi
+
 echo "[$name] applying the patches"
 "$TEST_DIR/smp_patch/patch.sh" "$PLATFORM" > /dev/null
 
-echo "[$name] building smp_patch/build/$PLATFORM${TRACE:+ with the trace}"
+echo "[$name] building smp_patch/build/$PLATFORM${TRACE:+ with the trace}${MUTE:+, muted}"
 if ! CFLAGS="$trace_cflags ${TEST_CFLAGS:-}" LDFLAGS="$trace_ldflags ${TEST_LDFLAGS:-}" \
         make -s -C "$app" PLATFORM="$PLATFORM" TERMINA_OSAL_DIR="$OSAL_DIR" \
         RTEMS6_BSP_BASE="$RTEMS6_BSP_BASE" ${PROFILE:+TERMINA_PROFILE=$PROFILE} \
@@ -98,10 +137,52 @@ fi
 # The generated Makefile names the binary after the project
 bin=$app/bin/$(sed -n 's/^PROJECT_NAME:=//p' "$app/Makefile")
 
+# Only the LEON3 build runs on the board: the others stay on their simulator
+case $PLATFORM in
+    rtems5*) ;;
+    *) BOARD= ;;
+esac
+
+# Board: the memory calibration (common/nx7/delay.tcl), in a GRMON session of
+# its own before each load. A GRMON that cannot read the design, or a failed
+# calibration, means the board needs a hard reset: "[board error]" lets
+# ./test.sh -R reprogram it and try again
+board_delay() {
+    delay_log=$TEST_DIR/delay-$PLATFORM.log
+    $GRMON -c "$COMMON_DIR/nx7/delay.tcl" < /dev/null > "$delay_log" 2>&1 || true
+    if grep -qE 'does not support this hardware design|Calibration failed|No cables found|AMBA plug&play not found' "$delay_log"; then
+        echo "[$name] [board error] GRMON cannot use the board ($(grep -aoE 'does not support this hardware design|Calibration failed|No cables found|AMBA plug&play not found' "$delay_log" | head -1)); reprogram it: ./test.sh -r (log: $delay_log)"
+        exit 1
+    fi
+}
+
 # Console mode: the simulator, stopped, in this terminal; nothing is checked
 if [ -n "${CONSOLE:-}" ]; then
     port=${GDB_PORT:-1234}
-    case $PLATFORM in
+    case ${BOARD:+board-}$PLATFORM in
+        board-rtems5*)
+            board_delay
+            cmds=$TEST_DIR/grmon-console.tcl
+            printf 'load %s\nverify %s\n' "$bin" "$bin" > "$cmds"
+            if [ -n "${GDB:-}" ]; then
+                echo "[$name] the Nexys A7, the program loaded and verified; GRMON waits for GDB on port $port. In another terminal:"
+                echo "    ${SPARC_GDB:-/opt/rcc/bin/sparc-gaisler-rtems5-gdb} $bin"
+                echo "    (gdb) target extended-remote :$port"
+                echo "    (gdb) break termina__app__init"
+                echo "    (gdb) continue"
+                $GRMON -gdb "$port" -c "$cmds" || true
+            else
+                echo "[$name] the Nexys A7, the program loaded and verified. At the grmon> prompt:"
+                echo "    bp termina__app__init       breakpoint at a function or address (bp: list them)"
+                echo "    run                         start the program from its entry point"
+                echo "    cont / step                 continue / one instruction"
+                echo "    bt / reg / inst             call stack / registers / last instructions"
+                echo "    cpu / cpu active 1          list the cores / select core 1"
+                echo "    Ctrl-C                      stop the running program; quit leaves GRMON"
+                $GRMON -c "$cmds" || true
+            fi
+            rm -f "$cmds"
+            ;;
         rtems5*)
             if [ -n "${GDB:-}" ]; then
                 echo "[$name] TSIM waits for GDB on port $port, $CPUS processor(s). In another terminal:"
@@ -126,7 +207,7 @@ if [ -n "${CONSOLE:-}" ]; then
                 rm -f "$cmds"
             fi
             ;;
-        rtems6*)
+        board-*|rtems6*)
             echo "[$name] QEMU, $CPUS processor(s), the program loaded and stopped at reset,"
             echo "waiting for GDB on port $port. The console of the application is this"
             echo "terminal (Ctrl-a x quits QEMU). In another terminal:"
@@ -149,23 +230,29 @@ fi
 case ${BOARD:+board-}$PLATFORM in
     board-rtems5*)
         # The board runs every core it has; the program uses as many as its
-        # configuration says. The delays are reset before the scan: a scan
-        # alone can settle on the edge of the working window, and the memory
-        # then reads 0
+        # configuration says. The load and the verify take about 10 s of the
+        # run time, so the run times sized for TSIM are too short here
+        if [ "$SECONDS" -lt 30 ]; then
+            SECONDS=30
+        fi
         echo "[$name] running on the Nexys A7 through GRMON, $SECONDS s"
+        board_delay
         cmds=$TEST_DIR/grmon.tcl
-        printf 'ddr2delay reset\nddr2delay scan\nload %s\nverify %s\nrun\nquit\n' "$bin" "$bin" > "$cmds"
-        # The program never ends by itself: GRMON is stopped after the time
-        timeout -s KILL "$SECONDS" grmon -digilent -u -nb -c "$cmds" > "$run_log" 2>&1 || true
+        printf 'load %s\nverify %s\nrun\nquit\n' "$bin" "$bin" > "$cmds"
+        # The program never ends by itself: GRMON is stopped after the time.
+        # --foreground and < /dev/null: from a terminal, GRMON would otherwise
+        # be stopped (SIGTTIN) when it reads the terminal, right after the
+        # verify, and print nothing more
+        timeout --foreground -s KILL "$SECONDS" $GRMON -c "$cmds" < /dev/null > "$run_log" 2>&1 || true
         rm -f "$cmds"
+        if grep -qE 'does not support this hardware design|No cables found' "$run_log"; then
+            echo "[$name] [board error] GRMON cannot use the board; reprogram it: ./test.sh -r (log: $run_log)"
+            exit 1
+        fi
         if grep -q 'Verify error' "$run_log"; then
             echo "[$name] the board memory does not hold the program (log: $run_log)"
             exit 1
         fi
-        ;;
-    board-*)
-        echo "[$name] BOARD=1 is only for the LEON3 platform"
-        exit 1
         ;;
     rtems5*)
         echo "[$name] running on TSIM, $CPUS processor(s), $SECONDS s"
@@ -192,9 +279,20 @@ case ${BOARD:+board-}$PLATFORM in
         ;;
 esac
 
+if [ -n "$MUTE" ]; then
+    echo "[$name] RAN muted: the test prints nothing, so it is not checked (log: $run_log)"
+    exit 0
+fi
+
 if [ -n "$TRACE" ]; then
     tr -d '\r' < "$run_log" | grep '^TRACE ' > "$trace_log" || true
     echo "[$name] trace: $trace_log ($(wc -l < "$trace_log") lines)"
+fi
+
+if [ -n "$PRINT" ]; then
+    "$COMMON_DIR/explain.sh" "$TEST_DIR/prints.txt" "$run_log" > "$print_log"
+    echo "[$name] what happened (also in $print_log):"
+    sed 's/^/    /' "$print_log"
 fi
 
 # Timings of test_bench_* (smp_mutex_ceiling), shown as they are

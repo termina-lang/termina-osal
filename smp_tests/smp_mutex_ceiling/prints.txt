@@ -1,0 +1,17 @@
+# What each output line of smp_mutex_ceiling means (PRINT=1, common/explain.sh).
+ABOUT smp_mutex_ceiling: one Ceiling mutex per core (res_0 ceiling 10 on core
+ABOUT 0, res_1 ceiling 11 on core 1). On each core a bench task checks that
+ABOUT holding it raises it to the ceiling and times lock/unlock pairs, while
+ABOUT a user task reads the same resource.
+NOTE 40   user_0_task (core 0) read res_0
+NOTE 41   user_1_task (core 1) read res_1
+PASS 40   user_0_task runs on core 0, its core
+PASS 41   user_1_task runs on core 1, its core
+PASS 42   bench_0_task runs on core 0, its core
+PASS 43   bench_0_task held res_0 at its ceiling (10) and got its priority back
+PASS 44   bench_1_task runs on core 1, its core
+PASS 45   bench_1_task held res_1 at its ceiling (11) and got its priority back
+BENCH 43  time of one lock/unlock pair of res_0 on core 0
+BENCH 45  time of one lock/unlock pair of res_1 on core 1
+DONE 1    bench_0_task finished
+DONE 2    bench_1_task finished

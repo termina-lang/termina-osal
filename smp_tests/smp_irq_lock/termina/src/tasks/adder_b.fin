@@ -23,6 +23,7 @@ task class CAdderB {
             }
             self->system_port.clock_get_uptime(&mut uptime);
             self->rounds = self->rounds + 1;
+            test_note(2, self->rounds);
         } else {
             test_done(2);
         }

@@ -14,6 +14,8 @@ void CFault__on_fault(const termina__event_t * const termina__ev,
 
     test_except_mark();
 
+    test_note(3U, self->count);
+
     test_spin(2000000U);
 
     test_done(9U);

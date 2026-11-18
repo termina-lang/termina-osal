@@ -1,0 +1,8 @@
+# What each output line of smp_start means (PRINT=1, common/explain.sh).
+ABOUT smp_start: on each core a lower priority task is created before a higher
+ABOUT one (core 1: a_low 30, b_high 15; core 0: c_low 40, d_high 20). Only a
+ABOUT start in priority order makes the higher one begin first.
+PASS 61   on core 0 the first task to begin is d_high, its highest priority one
+PASS 62   on core 1 the first task to begin is b_high, its highest priority one
+BENCH 70  how much later than core 0 the first task of core 1 begins
+DONE 9    every task has begun: start report printed

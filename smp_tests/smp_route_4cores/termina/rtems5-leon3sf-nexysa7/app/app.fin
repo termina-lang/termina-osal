@@ -1,0 +1,123 @@
+// smp_route_4cores: smp_route on the 4 cores of the Nexys A7.
+//
+// raiser_task (core 0) raises irq_10 to irq_13 once per round. They are
+// routed in reverse, irq_10 to core 3 down to irq_13 to core 0: each handler
+// checks its core and counts, and checker_task (core 2) checks that each count
+// is exactly one per round. One timer per core, each with a handler that
+// checks the timer expires on its core.
+//
+// Cores: the patches add them to config.h (tasks, interrupts and timers).
+// irq_14 is the inter-processor interrupt of RTEMS and cannot be used.
+import resources.counter;
+import tasks.raiser;
+import tasks.checker;
+import handlers.irq_counter;
+import handlers.tick_checker;
+
+emitter raise_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 20000 }
+};
+
+emitter checker_timer : PeriodicTimer = {
+    period = { tv_sec = 2, tv_usec = 0 }
+};
+
+resource irq_10_counter : CCounter = {
+    value = 0
+};
+
+handler irq_10_handler : CIrqCounter = {
+    expected_core = 3,
+    core_tag = 62,
+    counter_port <-> irq_10_counter,
+    irq_in <- irq_10
+};
+
+resource irq_11_counter : CCounter = {
+    value = 0
+};
+
+handler irq_11_handler : CIrqCounter = {
+    expected_core = 2,
+    core_tag = 63,
+    counter_port <-> irq_11_counter,
+    irq_in <- irq_11
+};
+
+resource irq_12_counter : CCounter = {
+    value = 0
+};
+
+handler irq_12_handler : CIrqCounter = {
+    expected_core = 1,
+    core_tag = 64,
+    counter_port <-> irq_12_counter,
+    irq_in <- irq_12
+};
+
+resource irq_13_counter : CCounter = {
+    value = 0
+};
+
+handler irq_13_handler : CIrqCounter = {
+    expected_core = 0,
+    core_tag = 65,
+    counter_port <-> irq_13_counter,
+    irq_in <- irq_13
+};
+
+emitter tick_core_0_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 50000 }
+};
+
+handler tick_core_0_handler : CTickChecker = {
+    expected_core = 0,
+    core_tag = 66,
+    timer <- tick_core_0_timer
+};
+
+emitter tick_core_1_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 50000 }
+};
+
+handler tick_core_1_handler : CTickChecker = {
+    expected_core = 1,
+    core_tag = 67,
+    timer <- tick_core_1_timer
+};
+
+emitter tick_core_2_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 50000 }
+};
+
+handler tick_core_2_handler : CTickChecker = {
+    expected_core = 2,
+    core_tag = 68,
+    timer <- tick_core_2_timer
+};
+
+emitter tick_core_3_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 50000 }
+};
+
+handler tick_core_3_handler : CTickChecker = {
+    expected_core = 3,
+    core_tag = 69,
+    timer <- tick_core_3_timer
+};
+
+#[priority(10)]
+task raiser_task : CRaiser = {
+    rounds = 0,
+    timer <- raise_timer
+};
+
+#[priority(20)]
+task checker_task : CChecker = {
+    checked = false,
+    irq_10_port <-> irq_10_counter,
+    irq_11_port <-> irq_11_counter,
+    irq_12_port <-> irq_12_counter,
+    irq_13_port <-> irq_13_counter,
+    timer <- checker_timer
+};

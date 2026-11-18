@@ -26,6 +26,7 @@ task class CFaulty {
         test_expect_core(TEST_KIND_TASK, FAULTY_CORE, 50);
 
         if self->rounds == FAULT_ROUND {
+            test_note(1, self->rounds);
             slot = BAD_INDEX;
         }
 
@@ -37,10 +38,13 @@ task class CFaulty {
 
         // A send can only end an execution path: one heartbeat per round
         if self->rounds == GO_0_ROUND {
+            test_note(2, self->rounds);
             self->go_0_out.send(self->rounds);
         } else if self->rounds == GO_1_ROUND {
+            test_note(2, self->rounds);
             self->go_1_out.send(self->rounds);
         } else if self->rounds == GO_3_ROUND {
+            test_note(2, self->rounds);
             self->go_3_out.send(self->rounds);
         } else {
             // Nothing to start in the other rounds

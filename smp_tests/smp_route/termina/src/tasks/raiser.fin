@@ -1,0 +1,36 @@
+import lib.test;
+
+constexpr RAISER_CORE : u32 = 0;
+constexpr RAISE_ROUNDS : u32 = 20;
+// Test interrupts 0 and 1: irq_10 and irq_11 on LEON3, fpga_0_irq and
+// fpga_1_irq on Zynq (see test.fin)
+constexpr IRQ_TO_CORE_1 : u32 = 0;
+constexpr IRQ_TO_CORE_0 : u32 = 1;
+
+// Raises both test interrupts once per round. On LEON3 test_raise_irq forces
+// the line on every core: only the routed core may take it, so each handler
+// must count exactly one per round
+task class CRaiser {
+
+    rounds : u32;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        if self->rounds < RAISE_ROUNDS {
+            test_expect_core(TEST_KIND_TASK, RAISER_CORE, 60);
+            test_raise_irq(IRQ_TO_CORE_1);
+            test_raise_irq(IRQ_TO_CORE_0);
+            self->rounds = self->rounds + 1;
+            test_note(1, self->rounds);
+        } else {
+            test_done(1);
+        }
+
+        return status;
+
+    }
+
+};

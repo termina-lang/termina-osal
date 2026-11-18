@@ -15,6 +15,8 @@ Status__i32 CIrqAdder__on_irq(const termina__event_t * const termina__ev,
 
     self->counter_port.add(termina__ev, self->counter_port._that, 1U);
 
+    test_note(3U, 1U);
+
     return status;
 
 }

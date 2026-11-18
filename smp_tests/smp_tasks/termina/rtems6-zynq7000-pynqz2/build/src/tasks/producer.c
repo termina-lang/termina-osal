@@ -25,6 +25,8 @@ Status__i32 CProducer__tick(const termina__event_t * const termina__ev,
 
     }
 
+    test_note(1U, value);
+
     termina__out_port__send(termina__ev, self->seq_out, (const void *)&value);
 
     return status;

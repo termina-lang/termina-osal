@@ -1,0 +1,17 @@
+# What each output line of smp_irq_lock_2cores means (PRINT=1, common/explain.sh).
+ABOUT smp_irq_lock_2cores: adder_b_task on core 1, the rest on core 0.
+ABOUT adder_a_task and adder_b_task add 200 to a counter per round, 50
+ABOUT rounds, and adder_a raises an interrupt each round, whose handler adds 1.
+ABOUT The counter is under an irq lock: a lost update makes the total wrong.
+NOTE 1    adder_a_task finished round {v}: added 200, raised the interrupt
+NOTE 2    adder_b_task finished round {v}: added 200
+NOTE 3    irq_handler took the interrupt and added 1
+PASS 20   adder_a_task runs on core 0, its core
+PASS 21   adder_b_task runs on core 1, its core
+PASS 22   checker_task runs on core 0, its core
+PASS 23   the total is exact (2 x 50 x 200 + 50): the irq lock lost no update
+PASS 24   irq_handler runs on core 0, where its interrupt goes
+LOG 1     counter total: {v} (expected 20050)
+DONE 1    adder_a_task finished its 50 rounds
+DONE 2    adder_b_task finished its 50 rounds
+DONE 3    checker_task checked the total

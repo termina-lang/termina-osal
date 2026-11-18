@@ -2,3 +2,7 @@
 */termina/*/build/bin/
 */smp_patch/build/
 */*.log
+
+# Settings of this machine (local.conf.example) and the log of ./test.sh -r
+local.conf
+reprogram.log

@@ -27,6 +27,7 @@ task class CAdderA {
             self->system_port.clock_get_uptime(&mut uptime);
             test_raise_irq(ADDER_TEST_IRQ);
             self->rounds = self->rounds + 1;
+            test_note(1, self->rounds);
         } else {
             test_done(1);
         }

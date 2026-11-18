@@ -15,6 +15,8 @@ Status__i32 CFaulty__tick(const termina__event_t * const termina__ev,
 
     if (self->rounds == 25U) {
         
+        test_note(1U, self->rounds);
+
         test_fatal_raise();
 
     }
@@ -23,6 +25,8 @@ Status__i32 CFaulty__tick(const termina__event_t * const termina__ev,
 
     if (self->rounds == 24U) {
         
+        test_note(2U, self->rounds);
+
         termina__out_port__send(termina__ev, self->go_out,
                                 (const void *)&self->rounds);
 

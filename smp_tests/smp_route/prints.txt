@@ -1,0 +1,22 @@
+# What each output line of smp_route means (PRINT=1, common/explain.sh).
+ABOUT smp_route: raiser_task (core 0) raises two test interrupts 20 times,
+ABOUT one routed to core 1 (irq_core_1_handler) and one to core 0
+ABOUT (irq_core_0_handler); checker_task (core 1) counts what each handler
+ABOUT took. A timer on each core checks where it expires.
+NOTE 1   raiser_task raised both test interrupts, round {v} of 20
+NOTE 62  irq_core_1_handler took its interrupt (routed to core {v})
+NOTE 63  irq_core_0_handler took its interrupt (routed to core {v})
+NOTE 64  tick_core_1_timer expired (it belongs to core {v})
+NOTE 65  tick_core_0_timer expired (it belongs to core {v})
+PASS 60  raiser_task runs on core 0, its core
+PASS 61  checker_task runs on core 1, its core
+PASS 62  irq_core_1_handler ran on core 1: the interrupt was routed there
+PASS 63  irq_core_0_handler ran on core 0: the interrupt was routed there
+PASS 64  tick_core_1_timer expired on core 1 (core 0 on the QEMU BSP, which ticks only there)
+PASS 65  tick_core_0_timer expired on core 0
+PASS 66  the core-1 interrupt was taken exactly 20 times: no other core took it too
+PASS 67  the core-0 interrupt was taken exactly 20 times: no other core took it too
+LOG 1    times irq_core_1_handler took its interrupt: {v}
+LOG 2    times irq_core_0_handler took its interrupt: {v}
+DONE 1   raiser_task finished its 20 rounds
+DONE 2   checker_task checked both counts

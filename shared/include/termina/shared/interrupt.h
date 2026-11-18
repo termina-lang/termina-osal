@@ -14,10 +14,22 @@ typedef struct {
     //! Source port of the interrupt event 
     termina__interrupt_connection_t connection;
 
+    //! The only core that takes the interrupt (0 without SMP)
+    termina__core_t core;
+
 } termina__shared__interrupt_t;
 
 #ifndef TERMINA__INTERRUPT__NUMBER_OF_INTERRUPTS
 #error "config.h must define TERMINA__INTERRUPT__NUMBER_OF_INTERRUPTS"
+#endif
+
+/*
+ * Core of each interrupt, indexed by its vector, as an array initializer, for
+ * example { [5] = 2U, [9] = 1U }. Every interrupt goes to core 0 when config.h
+ * does not define it.
+ */
+#ifndef TERMINA__APP_CONFIG__INTERRUPT_CORES
+#define TERMINA__APP_CONFIG__INTERRUPT_CORES { 0U }
 #endif
 
 extern termina__shared__interrupt_t termina__shared__interrupt_object_table[TERMINA__INTERRUPT__NUMBER_OF_INTERRUPTS];

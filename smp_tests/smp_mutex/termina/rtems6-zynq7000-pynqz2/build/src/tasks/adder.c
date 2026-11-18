@@ -23,6 +23,8 @@ Status__i32 CAdder__tick(const termina__event_t * const termina__ev,
 
         self->rounds = self->rounds + 1U;
 
+        test_note(self->tag, self->rounds);
+
     } else {
         
         test_done(self->done_id);

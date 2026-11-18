@@ -22,6 +22,7 @@ void test_expect_core(const uint32_t kind, const uint32_t expected,
 void test_check(const bool ok, const uint32_t tag);
 void test_log(const uint32_t tag, const uint32_t value);
 void test_done(const uint32_t id);
+void test_note(const uint32_t tag, const uint32_t value);
 void test_raise_irq(const uint32_t n);
 uint32_t test_processors(void);
 bool test_partitioned_schedulers(void);
@@ -45,6 +46,9 @@ static void test_trace_summary(void);
 
 #define TEST_NO_CORE UINT32_MAX
 
+/* TEST_KIND_TIMER of test.fin */
+#define TEST_KIND_TIMER 2U
+
 /* Tags that already printed PASS, and ids that already printed DONE */
 static bool test_passed[TEST_MAX_TAGS];
 static bool test_finished[TEST_MAX_TAGS];
@@ -58,6 +62,9 @@ static volatile uint32_t test_except_core = TEST_NO_CORE;
 #include <rtems/bspIo.h>
 #include <rtems/counter.h>
 
+/* Options of the board support package (CLOCK_DRIVER_USE_ONLY_BOOT_PROCESSOR) */
+#include <bspopts.h>
+
 #include <sys/cpuset.h>
 
 /* Vector of test interrupt 0 (see test_raise_irq) */
@@ -70,12 +77,35 @@ static volatile uint32_t test_except_core = TEST_NO_CORE;
 #endif
 
 /* Serialises the lines printed from different cores and interrupts */
+#if !defined(TEST_SILENT)
 RTEMS_INTERRUPT_LOCK_DEFINE(static, test_print_lock, "test print")
+#endif
 
 #define TEST_LOCK(ctx)   rtems_interrupt_lock_acquire(&test_print_lock, &(ctx))
 #define TEST_UNLOCK(ctx) rtems_interrupt_lock_release(&test_print_lock, &(ctx))
 #define TEST_CTX         rtems_interrupt_lock_context
 #define TEST_PRINT       printk
+
+#if defined(TEST_NOTES)
+/* With PRINT=1 the lines go to a ring that the idle threads print (see
+   test_out below) */
+#undef TEST_PRINT
+#define TEST_PRINT       test_out
+static void test_out(const char * const format, ...)
+    __attribute__((format(printf, 1, 2)));
+static void test_out_direct(void);
+#endif
+
+#if defined(TEST_SILENT)
+/* MUTE=1 (./test.sh -m): the helpers print nothing and take no lock, so
+   that stepping through the program meets no printing code */
+#undef TEST_PRINT
+#undef TEST_LOCK
+#undef TEST_UNLOCK
+#define TEST_PRINT(...)  ((void)0)
+#define TEST_LOCK(ctx)   ((void)&(ctx))
+#define TEST_UNLOCK(ctx) ((void)&(ctx))
+#endif
 
 #if defined(TEST_TRACE)
 
@@ -112,6 +142,7 @@ RTEMS_INTERRUPT_LOCK_DEFINE(static, test_print_lock, "test print")
 #include <termina/os/rtems/task.h>
 
 #include <stdarg.h>
+#include <stdio.h>
 
 #ifndef TEST_TRACE_BUDGET
 #define TEST_TRACE_BUDGET 10U
@@ -186,12 +217,22 @@ static void test_trace(const test_trace_event_t event, const uint32_t ns,
     if (test_trace_always[event] || (test_trace_printed[event][core] < TEST_TRACE_BUDGET)) {
         va_list args;
         test_trace_printed[event][core] = test_trace_printed[event][core] + 1U;
+#if defined(TEST_NOTES)
+        // One line into the ring of PRINT=1
+        char details[96];
+        va_start(args, format);
+        (void)vsnprintf(details, sizeof(details), format, args);
+        va_end(args);
+        TEST_PRINT("TRACE t=%u c%u %s %s\n", (unsigned)(test_trace_ns(test_trace_t0, now) / 1000U),
+                   (unsigned)core, test_trace_name[event], details);
+#else
         printk("TRACE t=%u c%u %s ", (unsigned)(test_trace_ns(test_trace_t0, now) / 1000U),
                (unsigned)core, test_trace_name[event]);
         va_start(args, format);
         (void)vprintk(format, args);
         va_end(args);
         printk("\n");
+#endif
     }
     TEST_UNLOCK(ctx);
 
@@ -208,7 +249,7 @@ static void test_trace_summary(void) {
             for (uint32_t c = 0U; c < TERMINA__APP_CONFIG__CORES; c = c + 1U) {
                 printed = printed + test_trace_printed[e][c];
             }
-            printk("TRACE summary %s count=%u printed=%u max_ns=%u\n",
+            TEST_PRINT("TRACE summary %s count=%u printed=%u max_ns=%u\n",
                    test_trace_name[e], (unsigned)test_trace_count[e],
                    (unsigned)printed, (unsigned)test_trace_max_ns[e]);
         }
@@ -299,7 +340,13 @@ void __wrap_termina__except__kernel_failure(const uint32_t source,
 void __wrap_termina__except__kernel_failure(const uint32_t source,
                                             const size_t code) {
 
+#if defined(TEST_NOTES)
+    // The system ends: no idle thread will print the ring anymore
+    test_out_direct();
+#endif
+#if !defined(TEST_SILENT)
     printk("LOG 910 %u\nLOG 911 %u\n", (unsigned)source, (unsigned)code);
+#endif
 #if defined(TEST_TRACE)
     test_trace(TEST_TRACE_KERNEL_FAILURE, 0U, "source=%u code=%u", (unsigned)source, (unsigned)code);
 #endif
@@ -486,6 +533,11 @@ void __wrap_termina__os__mutex__unlock(const termina__id_t mutex_id,
 }
 
 void __wrap_termina__os__exec__quiesce(void) {
+#if defined(TEST_NOTES)
+    // The exception path: the lines in the ring first, then at once, so
+    // that the lines of the cores that park print before the end
+    test_out_direct();
+#endif
     test_trace(TEST_TRACE_QUIESCE, 0U, "enter");
     __real_termina__os__exec__quiesce();
     // Only the core that owns the quiesce gets here; the others park
@@ -495,6 +547,9 @@ void __wrap_termina__os__exec__quiesce(void) {
 void __wrap_termina__rtems__except__fatal_extension(rtems_fatal_source source,
                                                     bool always_set_to_false,
                                                     rtems_fatal_code code) {
+#if defined(TEST_NOTES)
+    test_out_direct();
+#endif
 #if defined(TEST_FATAL_CASE)
     // smp_fatal: the prints below take milliseconds on a real UART, and RTEMS 5
     // enters here with interrupts on: a timer would raise another exception
@@ -595,7 +650,7 @@ void test_bench_mutex(const uint32_t mutex_id, const uint32_t ceiling,
     if (ok) {
         TEST_CTX ctx;
         TEST_LOCK(ctx);
-        printk("BENCH %u core=%u mutex=%u lock+unlock min=%u ns mean=%u ns (%u x %u pairs)\n",
+        TEST_PRINT("BENCH %u core=%u mutex=%u lock+unlock min=%u ns mean=%u ns (%u x %u pairs)\n",
                (unsigned)tag, (unsigned)rtems_scheduler_get_processor(), (unsigned)mutex_id,
                (unsigned)min_ns, (unsigned)(sum_ns / TEST_BENCH_ROUNDS),
                (unsigned)TEST_BENCH_ROUNDS, (unsigned)loops);
@@ -617,6 +672,17 @@ static pthread_mutex_t test_print_mutex = PTHREAD_MUTEX_INITIALIZER;
 #define TEST_LOCK(ctx)   do { (void)(ctx); pthread_mutex_lock(&test_print_mutex); } while (0)
 #define TEST_UNLOCK(ctx) do { fflush(stdout); pthread_mutex_unlock(&test_print_mutex); } while (0)
 #define TEST_PRINT       printf
+
+#if defined(TEST_SILENT)
+/* MUTE=1 (./test.sh -m): the helpers print nothing and take no lock, so
+   that stepping through the program meets no printing code */
+#undef TEST_PRINT
+#undef TEST_LOCK
+#undef TEST_UNLOCK
+#define TEST_PRINT(...)  ((void)0)
+#define TEST_LOCK(ctx)   ((void)&(ctx))
+#define TEST_UNLOCK(ctx) ((void)&(ctx))
+#endif
 
 uint32_t test_core(void) {
     return 0U;
@@ -647,6 +713,14 @@ void test_bench_mutex(const uint32_t mutex_id, const uint32_t ceiling,
 static void test_result(const bool ok, const uint32_t tag,
                         const uint32_t expected, const uint32_t actual) {
 
+#if defined(TEST_SILENT)
+    (void)ok;
+    (void)tag;
+    (void)expected;
+    (void)actual;
+    return;
+#endif
+
     TEST_CTX ctx;
 
     TEST_LOCK(ctx);
@@ -664,19 +738,51 @@ static void test_result(const bool ok, const uint32_t tag,
 void test_expect_core(const uint32_t kind, const uint32_t expected,
                       const uint32_t tag) {
 
-    const uint32_t core = test_core();
-
+#if defined(TEST_SILENT)
     (void)kind;
+    (void)expected;
+    (void)tag;
+    return;
+#endif
 
-    test_result(expected == core, tag, expected, core);
+
+    const uint32_t core = test_core();
+    uint32_t where = expected;
+
+#if defined(__rtems__) && defined(CLOCK_DRIVER_USE_ONLY_BOOT_PROCESSOR)
+    /* The QEMU BSP of the Zynq ticks only on the boot processor, which runs
+       the timers of every core from its own tick (clockimpl.h): a timer
+       expires there, whatever core it belongs to */
+    if (TEST_KIND_TIMER == kind) {
+        where = 0U;
+    }
+#else
+    (void)kind;
+#endif
+
+    test_result(where == core, tag, where, core);
 
 }
 
 void test_check(const bool ok, const uint32_t tag) {
+
+#if defined(TEST_SILENT)
+    (void)ok;
+    (void)tag;
+    return;
+#endif
+
     test_result(ok, tag, 1U, ok ? 1U : 0U);
 }
 
 void test_log(const uint32_t tag, const uint32_t value) {
+
+#if defined(TEST_SILENT)
+    (void)tag;
+    (void)value;
+    return;
+#endif
+
 
     TEST_CTX ctx;
     const uint32_t core = test_core();
@@ -692,6 +798,12 @@ void test_log(const uint32_t tag, const uint32_t value) {
 }
 
 void test_done(const uint32_t id) {
+
+#if defined(TEST_SILENT)
+    (void)id;
+    return;
+#endif
+
 
     TEST_CTX ctx;
     bool first = false;
@@ -714,6 +826,230 @@ void test_done(const uint32_t id) {
 
 }
 
+/*
+ * Notes of key moments, built only with PRINT=1 (run_test.sh compiles with
+ * -DTEST_NOTES). A note is a short line, NOTE <tag> <value> c<core> t=<ms>ms;
+ * each tag notes only its first TEST_NOTE_BUDGET calls. What each line means
+ * is in the prints.txt of the test, attached after the run.
+ *
+ * On RTEMS, with PRINT=1, every line of the helpers (PASS, LOG, DONE, NOTE,
+ * TRACE) only goes to a ring, which costs a short interrupt lock and a
+ * formatting; the idle thread of each core prints the ring (run_test.sh wraps
+ * the idle body of the BSP). So no task or handler waits for the UART, whose
+ * lines take milliseconds on the board, and the order of the lines is kept.
+ * Once the exception handling starts (test_except_mark, the quiesce, the
+ * fatal extension) the other cores stop running idle: the ring is emptied
+ * and the lines are printed at once from then on.
+ */
+#if defined(TEST_NOTES)
+
+#ifndef TEST_NOTE_BUDGET
+#define TEST_NOTE_BUDGET 3U
+#endif
+
+static uint32_t test_note_count[TEST_MAX_TAGS];
+
+#if defined(__rtems__)
+
+#include <stdarg.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <string.h>
+
+#define TEST_OUT_LINES 256U
+#define TEST_OUT_WIDTH 128U
+
+RTEMS_INTERRUPT_LOCK_DEFINE(static, test_out_lock, "test out")
+
+static char test_out_ring[TEST_OUT_LINES][TEST_OUT_WIDTH];
+static uint32_t test_out_in;
+static uint32_t test_out_out;
+static uint32_t test_out_lost;
+static volatile bool test_out_now;
+/* An idle thread is printing a line: if the quiesce stops its core there,
+   the line stays unfinished */
+static volatile bool test_out_mid_line;
+
+/* Only one core prints at a time, so the lines keep their order */
+static atomic_flag test_out_printing = ATOMIC_FLAG_INIT;
+
+static uint32_t test_now_ms(void) {
+    return (uint32_t)(rtems_clock_get_uptime_nanoseconds() / 1000000U);
+}
+
+static void test_out(const char * const format, ...) {
+
+    char line[TEST_OUT_WIDTH];
+    rtems_interrupt_lock_context ctx;
+    va_list args;
+
+    va_start(args, format);
+    (void)vsnprintf(line, sizeof(line), format, args);
+    va_end(args);
+
+    if (test_out_now) {
+        printk("%s", line);
+        return;
+    }
+
+    rtems_interrupt_lock_acquire(&test_out_lock, &ctx);
+    if ((test_out_in - test_out_out) < TEST_OUT_LINES) {
+        (void)memcpy(test_out_ring[test_out_in % TEST_OUT_LINES], line, sizeof(line));
+        test_out_in = test_out_in + 1U;
+    } else {
+        test_out_lost = test_out_lost + 1U;
+    }
+    rtems_interrupt_lock_release(&test_out_lock, &ctx);
+
+}
+
+/* Prints the oldest line of the ring; false when there was none, or another
+   core is printing */
+static bool test_out_flush_one(void) {
+
+    char line[TEST_OUT_WIDTH];
+    rtems_interrupt_lock_context ctx;
+    uint32_t lost;
+    bool found = false;
+
+    if (test_out_now || atomic_flag_test_and_set(&test_out_printing)) {
+        return false;
+    }
+
+    rtems_interrupt_lock_acquire(&test_out_lock, &ctx);
+    lost = test_out_lost;
+    test_out_lost = 0U;
+    if (test_out_out != test_out_in) {
+        (void)memcpy(line, test_out_ring[test_out_out % TEST_OUT_LINES], sizeof(line));
+        test_out_out = test_out_out + 1U;
+        found = true;
+    }
+    rtems_interrupt_lock_release(&test_out_lock, &ctx);
+
+    test_out_mid_line = true;
+    if (lost != 0U) {
+        printk("LOST %u lines: the ring was full\n", (unsigned)lost);
+    }
+    if (found) {
+        printk("%s", line);
+    }
+    test_out_mid_line = false;
+
+    atomic_flag_clear(&test_out_printing);
+
+    return found;
+
+}
+
+/* From now on every line prints at once, after the ones in the ring. Called
+   on the exception path, where the other cores stop: one of them may stop
+   while printing, holding test_out_printing, so the ring is emptied here
+   without it */
+static void test_out_direct(void) {
+
+    char line[TEST_OUT_WIDTH];
+    rtems_interrupt_lock_context ctx;
+    bool found = true;
+
+    test_out_now = true;
+
+    /* A line in progress on another core ends within milliseconds; one that
+       a stopped core left half printed never does */
+    const rtems_counter_ticks start = rtems_counter_read();
+    while (test_out_mid_line
+           && (rtems_counter_ticks_to_nanoseconds(
+                   rtems_counter_difference(rtems_counter_read(), start)) < 50000000U)) {
+    }
+    if (test_out_mid_line) {
+        printk("\n");
+    }
+
+    while (found) {
+        found = false;
+        rtems_interrupt_lock_acquire(&test_out_lock, &ctx);
+        if (test_out_out != test_out_in) {
+            (void)memcpy(line, test_out_ring[test_out_out % TEST_OUT_LINES], sizeof(line));
+            test_out_out = test_out_out + 1U;
+            found = true;
+        }
+        rtems_interrupt_lock_release(&test_out_lock, &ctx);
+        if (found) {
+            printk("%s", line);
+        }
+    }
+
+}
+
+/* The idle body of every core: prints the ring, and otherwise sleeps until
+   the next interrupt, as the idle body of the BSP does */
+#if __RTEMS_MAJOR__ >= 6
+void *__wrap__CPU_Thread_Idle_body(uintptr_t ignored);
+void *__wrap__CPU_Thread_Idle_body(uintptr_t ignored) {
+    (void)ignored;
+    for (;;) {
+        if (!test_out_flush_one()) {
+            __asm__ volatile ("wfi");
+        }
+    }
+}
+#else
+void *__wrap_bsp_idle_thread(uintptr_t ignored);
+void *__wrap_bsp_idle_thread(uintptr_t ignored) {
+    (void)ignored;
+    for (;;) {
+        if (!test_out_flush_one()) {
+            /* LEON3 power-down until an interrupt, followed by the load the
+               idle body of the BSP does (bspidle.S) */
+            __asm__ volatile ("mov %%g0, %%asr19\n\t"
+                              "lda [%0] 0x1c, %%g0"
+                              : : "r" (0xfffffff0U) : "memory");
+        }
+    }
+}
+#endif
+
+#else /* POSIX: printed at once, its timing does not matter */
+
+#include <time.h>
+
+static uint32_t test_now_ms(void) {
+    struct timespec now;
+    (void)clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint32_t)(((uint64_t)now.tv_sec * 1000U) + ((uint64_t)now.tv_nsec / 1000000U));
+}
+
+#endif
+
+#endif
+
+void test_note(const uint32_t tag, const uint32_t value) {
+
+#if defined(TEST_SILENT)
+    (void)tag;
+    (void)value;
+    return;
+#endif
+
+
+#if defined(TEST_NOTES)
+    TEST_CTX ctx;
+    const uint32_t core = test_core();
+    const uint32_t now = test_now_ms();
+
+    TEST_LOCK(ctx);
+    if ((tag < TEST_MAX_TAGS) && (test_note_count[tag] < TEST_NOTE_BUDGET)) {
+        test_note_count[tag] = test_note_count[tag] + 1U;
+        TEST_PRINT("NOTE %u %u c%u t=%ums\n", (unsigned)tag, (unsigned)value,
+                   (unsigned)core, (unsigned)now);
+    }
+    TEST_UNLOCK(ctx);
+#else
+    (void)tag;
+    (void)value;
+#endif
+
+}
+
 void test_spin(const uint32_t loops) {
     for (volatile uint32_t i = 0U; i < loops; i = i + 1U) {
     }
@@ -725,7 +1061,17 @@ size_t test_opaque(const size_t value) {
 
 void test_except_mark(void) {
 
+#if defined(TEST_SILENT)
+    return;
+#endif
+
+
     TEST_CTX ctx;
+
+#if defined(__rtems__) && defined(TEST_NOTES)
+    /* The lines before the exception first; the others stop running idle */
+    test_out_direct();
+#endif
 
     TEST_LOCK(ctx);
     test_except_core = test_core();

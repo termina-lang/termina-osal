@@ -1,0 +1,34 @@
+# What each output line of smp_route_4cores means (PRINT=1, common/explain.sh).
+ABOUT smp_route_4cores: raiser_task (core 0) raises irq_10 to irq_13 20 times;
+ABOUT they are routed to cores 3, 2, 1 and 0. Each handler checks its core and
+ABOUT counts; checker_task (core 2) checks every count is 20. A timer on each
+ABOUT core checks where it expires.
+NOTE 1   raiser_task raised irq_10 to irq_13, round {v} of 20
+NOTE 62  irq_10_handler took irq_10 (routed to core {v})
+NOTE 63  irq_11_handler took irq_11 (routed to core {v})
+NOTE 64  irq_12_handler took irq_12 (routed to core {v})
+NOTE 65  irq_13_handler took irq_13 (routed to core {v})
+NOTE 66  tick_core_0_timer expired (it belongs to core {v})
+NOTE 67  tick_core_1_timer expired (it belongs to core {v})
+NOTE 68  tick_core_2_timer expired (it belongs to core {v})
+NOTE 69  tick_core_3_timer expired (it belongs to core {v})
+PASS 60  raiser_task runs on core 0, its core
+PASS 61  checker_task runs on core 2, its core
+PASS 62  irq_10 ran on core 3, where it is routed
+PASS 63  irq_11 ran on core 2, where it is routed
+PASS 64  irq_12 ran on core 1, where it is routed
+PASS 65  irq_13 ran on core 0, where it is routed
+PASS 66  tick_core_0_timer expired on core 0
+PASS 67  tick_core_1_timer expired on core 1
+PASS 68  tick_core_2_timer expired on core 2
+PASS 69  tick_core_3_timer expired on core 3
+PASS 70  irq_10 was taken exactly 20 times: no other core took it too
+PASS 71  irq_11 was taken exactly 20 times: no other core took it too
+PASS 72  irq_12 was taken exactly 20 times: no other core took it too
+PASS 73  irq_13 was taken exactly 20 times: no other core took it too
+LOG 10   times irq_10 was taken: {v}
+LOG 11   times irq_11 was taken: {v}
+LOG 12   times irq_12 was taken: {v}
+LOG 13   times irq_13 was taken: {v}
+DONE 1   raiser_task finished its 20 rounds
+DONE 2   checker_task checked the four counts

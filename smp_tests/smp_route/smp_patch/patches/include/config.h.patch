@@ -1,0 +1,43 @@
+--- termina/build/include/config.h
++++ smp_patch/build/include/config.h
+@@ -15,6 +15,12 @@
+ #define checker_task__task_id 0
+ #define raiser_task__task_id 1
+ 
++#define checker_task__core 1
++#define raiser_task__core 0
++
++#define core_0_counter__irq_lock_id 0
++#define core_1_counter__irq_lock_id 1
++
+ #define irq_core_0_handler__handler_id 0
+ #define irq_core_1_handler__handler_id 1
+ #define tick_core_0_handler__handler_id 2
+@@ -30,6 +36,18 @@
+ #define tick_core_0_timer__timer_id 2
+ #define tick_core_1_timer__timer_id 3
+ 
++// Core of each interrupt, indexed by vector, and of each periodic timer,
++// indexed by timer id. The transpiler writes only the line of its platform
++#if defined(__sparc__)
++#define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 1U, [11] = 0U }
++#else
++#define TERMINA__APP_CONFIG__INTERRUPT_CORES { [61] = 1U, [62] = 0U }
++#endif
++
++#define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 1U, 0U, 0U, 1U }
++
++#define TERMINA__APP_CONFIG__CORES 2
++
+ #define TERMINA__APP_CONFIG__POOLS 0
+ 
+ #define TERMINA__APP_CONFIG__TASKS 2
+@@ -38,6 +56,8 @@
+ 
+ #define TERMINA__APP_CONFIG__MUTEXES 0
+ 
++#define TERMINA__APP_CONFIG__IRQ_LOCKS 2
++
+ #define TERMINA__APP_CONFIG__MESSAGE_QUEUES 4
+ 
+ #define TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY (  \

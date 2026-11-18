@@ -15,6 +15,8 @@ Status__i32 CFaulty__tick(const termina__event_t * const termina__ev,
 
     if (self->rounds == 25U) {
         
+        test_note(1U, self->rounds);
+
         self->slots_port.touch(termina__ev, self->slots_port._that, 10U,
                                200000U);
 
@@ -28,6 +30,8 @@ Status__i32 CFaulty__tick(const termina__event_t * const termina__ev,
 
     if (self->rounds == 24U) {
         
+        test_note(2U, self->rounds);
+
         termina__out_port__send(termina__ev, self->go_out,
                                 (const void *)&self->rounds);
 

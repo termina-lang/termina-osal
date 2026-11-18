@@ -1,0 +1,14 @@
+# What each output line of smp_except means (PRINT=1, common/explain.sh).
+ABOUT smp_except: faulty_task (core 0) starts heartbeat_task (core 1) at round
+ABOUT 24 and raises an exception (index out of bounds) at round 25, while core
+ABOUT 1 logs a heartbeat. The quiesce must stop core 1 before the
+ABOUT system_except handler runs: a heartbeat after that is FAIL 999. On TSIM
+ABOUT core 1 is still in its first spin at the exception, so it logs nothing.
+NOTE 2    faulty_task told heartbeat_task to start (round {v})
+NOTE 1    faulty_task raises the exception now (round {v})
+NOTE 3    the system_except handler runs (call {v}), core 1 already stopped
+PASS 50   faulty_task runs on core 0, its core
+PASS 51   heartbeat_task runs on core 1, its core
+LOG 2     heartbeat of core 1, step {v}
+LOG 900   the exception handling started on core {v}: nothing else may log now
+DONE 9    the system_except handler finished, with no log from core 1 after the exception

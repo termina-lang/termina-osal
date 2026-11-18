@@ -19,6 +19,9 @@ typedef struct {
     //! Period of the timer
     TimeVal period;
 
+    //! The core the timer expires on (0 without SMP)
+    termina__core_t core;
+
 } termina__shared__periodic_timer_t;
 
 #ifndef TERMINA__APP_CONFIG__PERIODIC_TIMERS
@@ -55,6 +58,15 @@ static inline bool termina__shared__timer__is_valid_id(const termina__id_t timer
 }
 
 #endif
+#endif
+
+/*
+ * Core of each periodic timer, indexed by its identifier, as an array
+ * initializer, for example { 0U, 1U, 1U }. Every timer goes to core 0 when
+ * config.h does not define it.
+ */
+#ifndef TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES
+#define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U }
 #endif
 
 /**

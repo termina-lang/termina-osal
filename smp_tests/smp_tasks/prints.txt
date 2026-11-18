@@ -1,0 +1,14 @@
+# What each output line of smp_tasks means (PRINT=1, common/explain.sh).
+ABOUT smp_tasks: producer_task (core 0) sends 0, 1, 2... through a channel to
+ABOUT consumer_task (core 1), which checks the order; ticker_task shares
+ABOUT core 1 with a lower priority.
+NOTE 1    producer_task (core 0) sends {v} to the other core
+NOTE 2    consumer_task (core 1) received {v}, in order
+NOTE 4    ticker_task (core 1) got tick {v}
+PASS 1    producer_task runs on core 0, its core
+PASS 2    consumer_task runs on core 1, its core
+PASS 3    every value arrived in order across the cores
+PASS 4    ticker_task runs on core 1, its core
+DONE 1    producer_task sent its 20 values
+DONE 2    consumer_task received all of them
+DONE 3    ticker_task got its 40 ticks

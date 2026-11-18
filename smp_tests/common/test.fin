@@ -27,6 +27,12 @@ extern function test_log(tag : u32, value : u32);
 // Prints DONE <id> once
 extern function test_done(id : u32);
 
+// Built only with PRINT=1: prints NOTE <tag> <value> c<core> t=<ms> the first
+// 3 times it is called with that tag (PRINT_BUDGET), to mark a key moment.
+// prints.txt in the test says what it means. Does nothing otherwise. Do not
+// call it inside a resource procedure: it prints under a lock of its own
+extern function test_note(tag : u32, value : u32);
+
 // Raises test interrupt n, the same on every platform: line 10 + n on LEON3
 // (irq_10, irq_11, ...), vector 61 + n on Zynq (fpga_0_irq, fpga_1_irq, ...).
 // It reaches only the processors the vector is routed to

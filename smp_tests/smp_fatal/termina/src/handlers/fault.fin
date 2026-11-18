@@ -13,6 +13,7 @@ handler class CFault {
         self->count = self->count + 1;
         test_except_mark();
         test_fatal_handler();
+        test_note(3, self->count);
         test_spin(FAULT_SPIN);
         test_done(9);
 

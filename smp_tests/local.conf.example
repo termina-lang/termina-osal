@@ -1,0 +1,8 @@
+# Settings of this machine for ./test.sh -r and -R (reprogram the Nexys A7
+# over JTAG, a hard reset). Copy to local.conf, which git ignores, and set:
+#   BOARD_PROG_DIR   folder of the board programming tools (prog.sh)
+#   BOARD_DESIGN     the design to program, a folder of BOARD_PROG_DIR/Designs
+#   VIVADO_SETTINGS  the settings64.sh of the Vivado installation
+BOARD_PROG_DIR=/path/to/Board_Programming
+BOARD_DESIGN=nxc7-LEON3-SRMMU32-1Reg-4cpu-32L3ST-cache
+VIVADO_SETTINGS=/path/to/Vivado/settings64.sh

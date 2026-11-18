@@ -7,6 +7,7 @@
 #include <termina/shared/periodic_timer.h>
 
 #include <termina/os/rtems/name.h>
+#include <termina/os/rtems/task.h>
 
 #include <rtems.h>
 
@@ -166,6 +167,16 @@ void termina__periodic_timer_os__init(const termina__id_t timer_id,
     name = rtems_build_name(ntimer_name[0], ntimer_name[1], ntimer_name[2],
                             ntimer_name[3]);
     
+#if defined(RTEMS_SMP)
+    // RTEMS ties a timer to the core that creates it: it expires on the tick
+    // of that core. Init stays there, as for mutexes: main.c moves it back
+    // to core 0 at the end.
+    termina__rtems__task__move_self(timer->core, status);
+
+    if (termina__error__none != *status) return;
+#endif
+
+
     if (rtems_timer_create(name, &rtems_timer->rtems_timer_id) != RTEMS_SUCCESSFUL) {
 
 	*status = termina__error__os_failure;

@@ -19,7 +19,15 @@ failed=0
 for PLATFORM in ${1:-$PLATFORMS}; do
     PLATFORM=$PLATFORM CPUS=2 EXPECTED=expected.txt \
         "$TEST_DIR/../common/run_test.sh" || failed=1
-    PLATFORM=$PLATFORM CPUS=1 EXPECTED=expected-missing-core.txt \
-        "$TEST_DIR/../common/run_test.sh" || failed=1
+    # The Nexys A7 always has its 4 cores: no core can be missing there
+    case ${BOARD:+board-}$PLATFORM in
+        board-rtems5*)
+            echo "[smp_boot $PLATFORM] SKIPPED with 1 processor: the board always has its cores"
+            ;;
+        *)
+            PLATFORM=$PLATFORM CPUS=1 EXPECTED=expected-missing-core.txt \
+                "$TEST_DIR/../common/run_test.sh" || failed=1
+            ;;
+    esac
 done
 exit $failed

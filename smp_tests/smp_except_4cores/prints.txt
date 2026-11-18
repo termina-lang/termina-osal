@@ -1,0 +1,17 @@
+# What each output line of smp_except_4cores means (PRINT=1, common/explain.sh).
+ABOUT smp_except_4cores: faulty_task (core 2) starts a heartbeat on cores 0, 1
+ABOUT and 3 (rounds 21, 22, 23) and raises an exception at round 25. The
+ABOUT quiesce must stop the 3 other cores before the system_except handler
+ABOUT runs: a heartbeat after that is FAIL 999.
+NOTE 2    faulty_task started a heartbeat (round {v}: 21 core 0, 22 core 1, 23 core 3)
+NOTE 1    faulty_task raises the exception now (round {v})
+NOTE 3    the system_except handler runs (call {v}), the other cores already stopped
+PASS 50   faulty_task runs on core 2, its core
+PASS 51   heartbeat_0 runs on core 0, its core
+PASS 52   heartbeat_1 runs on core 1, its core
+PASS 53   heartbeat_3 runs on core 3, its core
+LOG 51    heartbeat of core 0, step {v}
+LOG 52    heartbeat of core 1, step {v}
+LOG 53    heartbeat of core 3, step {v}
+LOG 900   the exception handling started on core {v}: nothing else may log now
+DONE 9    the system_except handler finished, with no log from another core after the exception

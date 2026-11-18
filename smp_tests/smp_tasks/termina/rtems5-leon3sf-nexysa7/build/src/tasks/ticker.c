@@ -18,6 +18,8 @@ Status__i32 CTicker__tick(const termina__event_t * const termina__ev,
 
         self->count = self->count + 1U;
 
+        test_note(4U, self->count);
+
     } else {
         
         test_done(3U);

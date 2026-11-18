@@ -1,0 +1,82 @@
+// smp_route: interrupts and periodic timers, each on one core.
+//
+// raiser_task (core 0) raises two test interrupts per round: one routed to
+// core 1 (irq_core_1_handler) and one to core 0 (irq_core_0_handler). Each
+// handler checks its core and counts; checker_task (core 1) checks that each
+// count is exactly one per round, so no other core took the interrupt too.
+// tick_core_1_handler and tick_core_0_handler check that their timers expire
+// on the core of the timer.
+//
+// Cores: the patches add them to config.h (tasks, interrupts and timers).
+//
+// Platform: rtems5-leon3sf-nexysa7. The handlers take irq_10 and irq_11, the lines that
+// test_raise_irq(0) and (1) force. The Zynq and LEON3 copies of this file differ only there.
+import resources.counter;
+import tasks.raiser;
+import tasks.checker;
+import handlers.irq_counter;
+import handlers.tick_checker;
+
+resource core_1_counter : CCounter = {
+    value = 0
+};
+
+resource core_0_counter : CCounter = {
+    value = 0
+};
+
+emitter raise_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 20000 }
+};
+
+emitter checker_timer : PeriodicTimer = {
+    period = { tv_sec = 2, tv_usec = 0 }
+};
+
+emitter tick_core_1_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 50000 }
+};
+
+emitter tick_core_0_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 50000 }
+};
+
+handler irq_core_1_handler : CIrqCounter = {
+    expected_core = 1,
+    core_tag = 62,
+    counter_port <-> core_1_counter,
+    irq_in <- irq_10
+};
+
+handler irq_core_0_handler : CIrqCounter = {
+    expected_core = 0,
+    core_tag = 63,
+    counter_port <-> core_0_counter,
+    irq_in <- irq_11
+};
+
+handler tick_core_1_handler : CTickChecker = {
+    expected_core = 1,
+    core_tag = 64,
+    timer <- tick_core_1_timer
+};
+
+handler tick_core_0_handler : CTickChecker = {
+    expected_core = 0,
+    core_tag = 65,
+    timer <- tick_core_0_timer
+};
+
+#[priority(10)]
+task raiser_task : CRaiser = {
+    rounds = 0,
+    timer <- raise_timer
+};
+
+#[priority(20)]
+task checker_task : CChecker = {
+    checked = false,
+    core_1_port <-> core_1_counter,
+    core_0_port <-> core_0_counter,
+    timer <- checker_timer
+};

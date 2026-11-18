@@ -1,0 +1,23 @@
+import lib.test;
+
+// Checks that its periodic timer expires on the core of the timer (config.h,
+// TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES): a timer connected to a handler
+// runs it from the tick of that core
+handler class CTickChecker {
+
+    expected_core : u32;
+    core_tag : u32;
+    timer : sink TimeVal triggers on_tick;
+
+    action on_tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        test_expect_core(TEST_KIND_TIMER, self->expected_core, self->core_tag);
+        test_note(self->core_tag, self->expected_core);
+
+        return status;
+
+    }
+
+};

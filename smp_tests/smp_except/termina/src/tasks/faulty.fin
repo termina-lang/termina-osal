@@ -22,6 +22,7 @@ task class CFaulty {
         test_expect_core(TEST_KIND_TASK, FAULTY_CORE, 50);
 
         if self->rounds == FAULT_ROUND {
+            test_note(1, self->rounds);
             slot = BAD_INDEX;
         }
 
@@ -32,6 +33,7 @@ task class CFaulty {
         self->rounds = self->rounds + 1;
 
         if self->rounds == GO_ROUND {
+            test_note(2, self->rounds);
             self->go_out.send(self->rounds);
         }
 

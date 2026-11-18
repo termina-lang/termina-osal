@@ -18,6 +18,7 @@ task class CBoot {
             test_expect_core(TEST_KIND_TASK, BOOT_CORE, 10);
             test_check(processors == BOOT_PROCESSORS, 11);
             test_check(partitioned, 12);
+            test_note(1, processors);
             self->checked = true;
             test_done(1);
         }

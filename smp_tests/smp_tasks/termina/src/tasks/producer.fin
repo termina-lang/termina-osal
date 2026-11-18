@@ -23,6 +23,7 @@ task class CProducer {
         }
 
         // A send can only end an execution path
+        test_note(1, value);
         self->seq_out.send(value);
 
         return status;

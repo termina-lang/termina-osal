@@ -24,6 +24,7 @@ task class CFaulty {
         test_expect_core(TEST_KIND_TASK, FAULTY_CORE, 60);
 
         if self->rounds == FAULT_ROUND {
+            test_note(1, self->rounds);
             self->slots_port.touch(BAD_SLOT, LOCK_SPIN);
         } else {
             self->slots_port.touch(0, 0);
@@ -32,6 +33,7 @@ task class CFaulty {
         self->rounds = self->rounds + 1;
 
         if self->rounds == GO_ROUND {
+            test_note(2, self->rounds);
             self->go_out.send(self->rounds);
         }
 

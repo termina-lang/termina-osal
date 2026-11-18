@@ -1,0 +1,46 @@
+import lib.test;
+import resources.counter;
+import tasks.raiser;
+
+constexpr CHECKER_CORE : u32 = 2;
+
+task class CChecker {
+
+    checked : bool;
+    irq_10_port : access ICounter;
+    irq_11_port : access ICounter;
+    irq_12_port : access ICounter;
+    irq_13_port : access ICounter;
+    timer : sink TimeVal triggers tick;
+
+    action tick(&priv self, _now : TimeVal) -> Status<i32> {
+
+        let status : Status<i32> = Success;
+
+        if self->checked == false {
+            var count_10 : u32 = 0;
+            var count_11 : u32 = 0;
+            var count_12 : u32 = 0;
+            var count_13 : u32 = 0;
+            test_expect_core(TEST_KIND_TASK, CHECKER_CORE, 61);
+            self->irq_10_port.get(&mut count_10);
+            self->irq_11_port.get(&mut count_11);
+            self->irq_12_port.get(&mut count_12);
+            self->irq_13_port.get(&mut count_13);
+            test_log(10, count_10);
+            test_log(11, count_11);
+            test_log(12, count_12);
+            test_log(13, count_13);
+            test_check(count_10 == RAISE_ROUNDS, 70);
+            test_check(count_11 == RAISE_ROUNDS, 71);
+            test_check(count_12 == RAISE_ROUNDS, 72);
+            test_check(count_13 == RAISE_ROUNDS, 73);
+            self->checked = true;
+            test_done(2);
+        }
+
+        return status;
+
+    }
+
+};

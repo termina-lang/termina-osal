@@ -1,0 +1,32 @@
+# What each output line of smp_mutex_4cores means (PRINT=1, common/explain.sh).
+ABOUT smp_mutex_4cores: shared_res (MrsP, one ceiling per core) gets 100 per
+ABOUT round from a task on each of cores 0, 1 and 2; local_res (Ceiling,
+ABOUT created for core 3) from two tasks of core 3. 20 rounds; the checkers on
+ABOUT core 3 check the totals.
+NOTE 30   shared_a_task (core 0) finished round {v} on shared_res
+NOTE 31   shared_b_task (core 1) finished round {v} on shared_res
+NOTE 32   shared_c_task (core 2) finished round {v} on shared_res
+NOTE 33   local_a_task (core 3) finished round {v} on local_res
+NOTE 34   local_b_task (core 3) finished round {v} on local_res
+PASS 30   shared_a_task runs on core 0, its core
+PASS 31   shared_b_task runs on core 1, its core
+PASS 32   shared_c_task runs on core 2, its core
+PASS 33   local_a_task runs on core 3, its core
+PASS 34   local_b_task runs on core 3, its core
+PASS 35   local_checker_task runs on core 3, its core
+PASS 36   local_res total is exact: the Ceiling mutex lost no update
+PASS 37   shared_checker_task runs on core 3, its core
+PASS 38   shared_res total is exact: the MrsP mutex lost no update across 3 cores
+PASS 40   holding shared_res on core 0 runs at core 0's ceiling
+PASS 41   holding shared_res on core 1 runs at core 1's ceiling
+PASS 42   holding shared_res on core 2 runs at core 2's ceiling
+PASS 43   holding a mutex on core 3 runs at core 3's ceiling
+LOG 36    local_res total: {v} (expected 4000)
+LOG 38    shared_res total: {v} (expected 6000)
+DONE 1    shared_a_task finished its rounds
+DONE 2    shared_b_task finished its rounds
+DONE 3    shared_c_task finished its rounds
+DONE 4    local_a_task finished its rounds
+DONE 5    local_b_task finished its rounds
+DONE 6    local_checker_task checked its total
+DONE 7    shared_checker_task checked its total

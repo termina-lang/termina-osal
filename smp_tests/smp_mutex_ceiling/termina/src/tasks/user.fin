@@ -16,6 +16,7 @@ task class CUser {
 
         test_expect_core(TEST_KIND_TASK, self->core, self->tag);
         self->value_port.get(&mut value);
+        test_note(self->tag, value);
 
         return status;
 

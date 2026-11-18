@@ -14,6 +14,7 @@ handler class CIrqAdder {
 
         test_expect_core(TEST_KIND_IRQ, IRQ_HANDLER_CORE, 24);
         self->counter_port.add(1);
+        test_note(3, 1);
 
         return status;
 

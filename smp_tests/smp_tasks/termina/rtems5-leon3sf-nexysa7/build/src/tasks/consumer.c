@@ -15,6 +15,8 @@ Status__i32 CConsumer__receive(const termina__event_t * const termina__ev,
 
     test_check(value == self->expected, 3U);
 
+    test_note(2U, value);
+
     if (self->expected < 20U) {
         
         self->expected = self->expected + 1U;

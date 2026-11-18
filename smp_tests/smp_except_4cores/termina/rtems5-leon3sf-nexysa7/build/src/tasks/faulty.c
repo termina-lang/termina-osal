@@ -17,6 +17,8 @@ Status__i32 CFaulty__tick(const termina__event_t * const termina__ev,
 
     if (self->rounds == 25U) {
         
+        test_note(1U, self->rounds);
+
         slot = 10U;
 
     }
@@ -31,16 +33,22 @@ Status__i32 CFaulty__tick(const termina__event_t * const termina__ev,
 
     if (self->rounds == 21U) {
         
+        test_note(2U, self->rounds);
+
         termina__out_port__send(termina__ev, self->go_0_out,
                                 (const void *)&self->rounds);
 
     } else if (self->rounds == 22U) {
         
+        test_note(2U, self->rounds);
+
         termina__out_port__send(termina__ev, self->go_1_out,
                                 (const void *)&self->rounds);
 
     } else if (self->rounds == 23U) {
         
+        test_note(2U, self->rounds);
+
         termina__out_port__send(termina__ev, self->go_3_out,
                                 (const void *)&self->rounds);
 

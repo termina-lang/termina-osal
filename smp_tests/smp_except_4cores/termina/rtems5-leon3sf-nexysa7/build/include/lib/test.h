@@ -14,6 +14,8 @@ void test_log(const uint32_t tag, const uint32_t value);
 
 void test_done(const uint32_t id);
 
+void test_note(const uint32_t tag, const uint32_t value);
+
 void test_raise_irq(const uint32_t n);
 
 uint32_t test_processors(void);

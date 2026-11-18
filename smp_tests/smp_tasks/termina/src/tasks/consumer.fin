@@ -14,6 +14,7 @@ task class CConsumer {
 
         test_expect_core(TEST_KIND_TASK, CONSUMER_CORE, 2);
         test_check(value == self->expected, 3);
+        test_note(2, value);
 
         // The producer repeats its last value once it has finished
         if self->expected < CONSUMER_ROUNDS {
