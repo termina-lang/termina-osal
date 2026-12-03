@@ -33,12 +33,14 @@ emitter checker_timer : PeriodicTimer = {
     period = { tv_sec = 3, tv_usec = 0 }
 };
 
+#[core(0)]
 handler irq_handler : CIrqAdder = {
     counter_port <-> shared_counter,
     irq_in <- fpga_0_irq
 };
 
 #[priority(10)]
+#[core(0)]
 task adder_a_task : CAdderA = {
     rounds = 0,
     counter_port <-> shared_counter,
@@ -47,6 +49,7 @@ task adder_a_task : CAdderA = {
 };
 
 #[priority(20)]
+#[core(0)]
 task adder_b_task : CAdderB = {
     rounds = 0,
     counter_port <-> shared_counter,
@@ -55,6 +58,7 @@ task adder_b_task : CAdderB = {
 };
 
 #[priority(30)]
+#[core(0)]
 task checker_task : CChecker = {
     checked = false,
     counter_port <-> shared_counter,

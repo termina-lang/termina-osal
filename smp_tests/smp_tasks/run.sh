@@ -1,5 +1,5 @@
 #!/bin/sh
-# ./run.sh [-debug] [<platform>]  Applies the patches, builds smp_patch/build/<platform>
+# ./run.sh [-debug] [<platform>]  Builds generated-expected/<platform>
 # (2 cores) against this OSAL, runs it with 2 processors (TSIM for LEON3, QEMU
 # for Zynq) and checks expected.txt. Without a platform: every platform below.
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)

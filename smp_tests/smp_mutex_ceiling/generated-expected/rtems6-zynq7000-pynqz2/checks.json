@@ -1,0 +1,34 @@
+{
+    "summary": {
+        "obligations": 0,
+        "discharged": 0,
+        "checked": 0
+    },
+    "modules": [
+        {
+            "module": "app",
+            "file": "app/app.fin",
+            "obligations": []
+        },
+        {
+            "module": "lib.test",
+            "file": "src/lib/test.fin",
+            "obligations": []
+        },
+        {
+            "module": "resources.value",
+            "file": "src/resources/value.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.bench",
+            "file": "src/tasks/bench.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.user",
+            "file": "src/tasks/user.fin",
+            "obligations": []
+        }
+    ]
+}

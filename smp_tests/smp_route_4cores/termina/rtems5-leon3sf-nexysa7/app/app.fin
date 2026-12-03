@@ -6,7 +6,7 @@
 // is exactly one per round. One timer per core, each with a handler that
 // checks the timer expires on its core.
 //
-// Cores: the patches add them to config.h (tasks, interrupts and timers).
+// Cores: #[core(n)] on each task and handler, cores: in termina.yaml.
 // irq_14 is the inter-processor interrupt of RTEMS and cannot be used.
 import resources.counter;
 import tasks.raiser;
@@ -26,6 +26,7 @@ resource irq_10_counter : CCounter = {
     value = 0
 };
 
+#[core(3)]
 handler irq_10_handler : CIrqCounter = {
     expected_core = 3,
     core_tag = 62,
@@ -37,6 +38,7 @@ resource irq_11_counter : CCounter = {
     value = 0
 };
 
+#[core(2)]
 handler irq_11_handler : CIrqCounter = {
     expected_core = 2,
     core_tag = 63,
@@ -48,6 +50,7 @@ resource irq_12_counter : CCounter = {
     value = 0
 };
 
+#[core(1)]
 handler irq_12_handler : CIrqCounter = {
     expected_core = 1,
     core_tag = 64,
@@ -59,6 +62,7 @@ resource irq_13_counter : CCounter = {
     value = 0
 };
 
+#[core(0)]
 handler irq_13_handler : CIrqCounter = {
     expected_core = 0,
     core_tag = 65,
@@ -70,6 +74,7 @@ emitter tick_core_0_timer : PeriodicTimer = {
     period = { tv_sec = 0, tv_usec = 50000 }
 };
 
+#[core(0)]
 handler tick_core_0_handler : CTickChecker = {
     expected_core = 0,
     core_tag = 66,
@@ -80,6 +85,7 @@ emitter tick_core_1_timer : PeriodicTimer = {
     period = { tv_sec = 0, tv_usec = 50000 }
 };
 
+#[core(1)]
 handler tick_core_1_handler : CTickChecker = {
     expected_core = 1,
     core_tag = 67,
@@ -90,6 +96,7 @@ emitter tick_core_2_timer : PeriodicTimer = {
     period = { tv_sec = 0, tv_usec = 50000 }
 };
 
+#[core(2)]
 handler tick_core_2_handler : CTickChecker = {
     expected_core = 2,
     core_tag = 68,
@@ -100,6 +107,7 @@ emitter tick_core_3_timer : PeriodicTimer = {
     period = { tv_sec = 0, tv_usec = 50000 }
 };
 
+#[core(3)]
 handler tick_core_3_handler : CTickChecker = {
     expected_core = 3,
     core_tag = 69,
@@ -107,12 +115,14 @@ handler tick_core_3_handler : CTickChecker = {
 };
 
 #[priority(10)]
+#[core(0)]
 task raiser_task : CRaiser = {
     rounds = 0,
     timer <- raise_timer
 };
 
 #[priority(20)]
+#[core(2)]
 task checker_task : CChecker = {
     checked = false,
     irq_10_port <-> irq_10_counter,

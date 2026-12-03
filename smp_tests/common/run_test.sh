@@ -1,7 +1,8 @@
 #!/bin/sh
-# Applies the patches of a test (smp_patch/patch.sh), builds the result
-# (smp_patch/build/<platform>) against this OSAL, runs it and checks its
-# output. Called by the run.sh of each test, once per platform, with:
+# Builds a test against this OSAL, runs it and checks its output. The code
+# built is generated-expected/<platform> (FROM=current: generated-current,
+# see ../gen.sh), copied to .work/build/<platform>. Called by the run.sh of
+# each test, once per platform, with:
 #
 #   TEST_DIR   folder of the test
 #   PLATFORM   OSAL platform to build for (e.g. rtems5-leon3sf-nexysa7)
@@ -47,7 +48,7 @@
 # logs go to TEST_DIR/build-<platform>.log and TEST_DIR/run-<platform>-<CPUS>cpu.log.
 #
 # The number of cores the application is built for is not set here: the
-# (patched) generated Makefile sets TERMINA_CORES, as the transpiler will. So
+# generated Makefile (generated-expected) sets TERMINA_CORES, as the transpiler will. So
 # CPUS may differ from it, to check what happens when a core is missing.
 #
 # Simulators, overridable with these variables:
@@ -90,7 +91,8 @@ TRACE_WRAPS="termina__os__task__init termina__rtems__task__move_self
              termina__rtems__except__fatal_extension"
 
 name="$(basename "$TEST_DIR") $PLATFORM"
-app=$TEST_DIR/smp_patch/build/$PLATFORM
+FROM=${FROM:-expected}
+app=$TEST_DIR/.work/build/$PLATFORM
 build_log=$TEST_DIR/build-$PLATFORM.log
 run_log=$TEST_DIR/run-$PLATFORM-${CPUS}cpu.log
 trace_log=$TEST_DIR/trace-$PLATFORM-${CPUS}cpu.log
@@ -121,10 +123,19 @@ if [ -n "$PRINT" ]; then
     esac
 fi
 
-echo "[$name] applying the patches"
-"$TEST_DIR/smp_patch/patch.sh" "$PLATFORM" > /dev/null
+# Never built in place: the generated folders hold only what the transpiler
+# writes (or should write)
+if [ ! -d "$TEST_DIR/generated-$FROM/$PLATFORM" ]; then
+    echo "[$name] no generated-$FROM/$PLATFORM (./gen.sh update $(basename "$TEST_DIR"))"
+    exit 1
+fi
+rm -rf "$app"
+mkdir -p "$(dirname "$app")"
+cp -R "$TEST_DIR/generated-$FROM/$PLATFORM" "$app"
+cp "$COMMON_DIR/test_support.c" "$app/"
+echo "[$name] from generated-$FROM/$PLATFORM"
 
-echo "[$name] building smp_patch/build/$PLATFORM${TRACE:+ with the trace}${MUTE:+, muted}"
+echo "[$name] building ${app#$TEST_DIR/}${TRACE:+ with the trace}${MUTE:+, muted}"
 if ! CFLAGS="$trace_cflags ${TEST_CFLAGS:-}" LDFLAGS="$trace_ldflags ${TEST_LDFLAGS:-}" \
         make -s -C "$app" PLATFORM="$PLATFORM" TERMINA_OSAL_DIR="$OSAL_DIR" \
         RTEMS6_BSP_BASE="$RTEMS6_BSP_BASE" ${PROFILE:+TERMINA_PROFILE=$PROFILE} \

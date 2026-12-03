@@ -1,5 +1,6 @@
 name: smp_tasks_4cores
 platform: rtems5-leon3sf-nexysa7
+cores: 4
 builder: make
 output-folder: build
 source-modules: src

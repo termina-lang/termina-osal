@@ -4,7 +4,7 @@
 // spins: if the quiesce does not stop core 1, its next heartbeat prints
 // FAIL 999 (common/test_support.c).
 //
-// Step: quiesce. The cores are added by the patches (smp_patch/changes.txt):
+// Step: quiesce. The cores (#[core(n)] below):
 //   faulty_task     core 0
 //   heartbeat_task  core 1
 // faulty_task starts the heartbeat through go_channel two periods before the
@@ -28,6 +28,7 @@ handler fault_handler : CFault = {
 };
 
 #[priority(10)]
+#[core(0)]
 task faulty_task : CFaulty = {
     rounds = 0,
     values = [0; 4],
@@ -36,6 +37,7 @@ task faulty_task : CFaulty = {
 };
 
 #[priority(20)]
+#[core(1)]
 task heartbeat_task : CHeartbeat = {
     steps = 0,
     go_in <- go_channel

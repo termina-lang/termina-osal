@@ -1,7 +1,7 @@
 #!/bin/sh
 # ./console.sh [-debug] [-gdb] [-O0] <test> [<platform>] [<cpus>]
 #
-# Applies the patches of <test>, builds it as its run.sh does, and starts the
+# Builds <test> as its run.sh does (generated-expected), and starts the
 # simulator in this terminal with the program loaded and stopped, so that you
 # can set breakpoints and run it by hand. Nothing is checked.
 #

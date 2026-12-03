@@ -1,0 +1,69 @@
+{
+    "summary": {
+        "obligations": 2,
+        "discharged": 0,
+        "checked": 2
+    },
+    "modules": [
+        {
+            "module": "app",
+            "file": "app/app.fin",
+            "obligations": []
+        },
+        {
+            "module": "handlers.fault",
+            "file": "src/handlers/fault.fin",
+            "obligations": []
+        },
+        {
+            "module": "handlers.toucher",
+            "file": "src/handlers/toucher.fin",
+            "obligations": []
+        },
+        {
+            "module": "lib.test",
+            "file": "src/lib/test.fin",
+            "obligations": []
+        },
+        {
+            "module": "resources.slots",
+            "file": "src/resources/slots.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 20,
+                        "column": 30
+                    },
+                    "end": {
+                        "line": 20,
+                        "column": 61
+                    },
+                    "property": "index-in-bounds",
+                    "status": "checked"
+                },
+                {
+                    "start": {
+                        "line": 21,
+                        "column": 9
+                    },
+                    "end": {
+                        "line": 21,
+                        "column": 41
+                    },
+                    "property": "index-in-bounds",
+                    "status": "checked"
+                }
+            ]
+        },
+        {
+            "module": "tasks.faulty",
+            "file": "src/tasks/faulty.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.waiter",
+            "file": "src/tasks/waiter.fin",
+            "obligations": []
+        }
+    ]
+}

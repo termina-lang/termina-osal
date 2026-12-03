@@ -1,0 +1,83 @@
+smp_tasks: what generated-expected adds
+=======================================
+
+generated-expected/<platform> is the output of today's transpiler
+(generated-current/<platform>) with the changes below, the same for every
+platform. They add what the transpiler must generate for an application with
+tasks on 2 cores (plan step 5, "tasks on cores"):
+
+    include/config.h                  changes 1, 2, 3 and 6
+    main.c                            change 4
+    Makefile                          change 5
+
+./gen.sh diff smp_tasks shows the exact lines (- today, + expected).
+
+The application: producer_task on core 0 sends a sequence through a channel
+to consumer_task on core 1; ticker_task shares core 1 with a lower priority.
+Each periodic timer is on the core of its task (change 6).
+
+
+1. include/config.h: the core of each task
+------------------------------------------
+
+    #define consumer_task__core 1
+    #define producer_task__core 0
+    #define ticker_task__core 1
+
+Added after the task ids, one per task, named <task>__core.
+
+
+2. include/config.h: the number of cores
+----------------------------------------
+
+    #define TERMINA__APP_CONFIG__CORES 2
+
+Added before TERMINA__APP_CONFIG__POOLS (step 4).
+
+
+3. include/config.h: the number of irq locks
+--------------------------------------------
+
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 0
+
+From step 3: every application defines it, 0 when it has no irq lock.
+
+
+4. main.c: termina__task__init takes the core
+---------------------------------------------
+
+    termina__task__init(consumer_task__task_id, 20, 4096U,
+                        &termina__task_entry__CConsumer, &consumer_task,
+                        consumer_task__core, status);
+
+In termina__app__init_tasks, every call gets <task>__core as the argument
+just before status. The OSAL rejects a core that is not below
+TERMINA__APP_CONFIG__CORES.
+
+
+5. Makefile: the number of cores for the platform
+-------------------------------------------------
+
+    TERMINA_CORES:=2
+
+Right before the include of platform.mk (step 4), so that the platform links
+the SMP board support package. The same number as change 2.
+
+
+6. include/config.h: the core of each interrupt and periodic timer
+------------------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U, 1U }
+
+Indexed by vector and by timer id. A handler bound to an interrupt gives
+its core to the vector; a timer is on the core of the task or handler it
+sends to (step 8). Written for every application with interrupts or
+timers, also when every value is 0.
+
+
+Not part of the transpiler output
+---------------------------------
+
+../common/run_test.sh also copies ../common/test_support.c into the build
+and passes PLATFORM and TERMINA_OSAL_DIR (and RTEMS6_BSP_BASE for Zynq)
+on the make command line.

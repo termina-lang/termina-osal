@@ -1,8 +1,9 @@
 /*
  * Test helpers of the SMP tests, declared for Termina in common/test.fin.
  *
- * patch.sh copies this file into the smp_patch/build folder of each test,
- * where the generated Makefile compiles it with the application.
+ * common/run_test.sh copies this file into the build folder of each test
+ * (.work/build/<platform>), where the generated Makefile compiles it with the
+ * application.
  *
  * Output, one line each, checked by common/run_test.sh against the
  * expected.txt of the test:

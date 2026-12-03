@@ -4,9 +4,8 @@
 // writes back, so a lock that does not exclude the other core loses updates
 // and the final total is wrong.
 //
-// Step: tasks on cores. adder_b_task runs on core 1 (the patches add it);
-// adder_a_task, checker_task and the handler stay on core 0 (interrupts are
-// routed in step 7).
+// Step: tasks on cores. adder_b_task runs on core 1; adder_a_task,
+// checker_task and the handler are on core 0.
 //
 // Platform: rtems6-zynq7000-pynqz2. The handler takes fpga_0_irq, the vector
 // that test_raise_irq(0) raises. The LEON3 copy of this file differs only there.
@@ -32,12 +31,14 @@ emitter checker_timer : PeriodicTimer = {
     period = { tv_sec = 3, tv_usec = 0 }
 };
 
+#[core(0)]
 handler irq_handler : CIrqAdder = {
     counter_port <-> shared_counter,
     irq_in <- fpga_0_irq
 };
 
 #[priority(10)]
+#[core(0)]
 task adder_a_task : CAdderA = {
     rounds = 0,
     counter_port <-> shared_counter,
@@ -46,6 +47,7 @@ task adder_a_task : CAdderA = {
 };
 
 #[priority(20)]
+#[core(1)]
 task adder_b_task : CAdderB = {
     rounds = 0,
     counter_port <-> shared_counter,
@@ -54,6 +56,7 @@ task adder_b_task : CAdderB = {
 };
 
 #[priority(30)]
+#[core(0)]
 task checker_task : CChecker = {
     checked = false,
     counter_port <-> shared_counter,

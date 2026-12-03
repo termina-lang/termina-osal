@@ -1,7 +1,7 @@
 // Test helpers, implemented in C by smp_tests/common/test_support.c.
 //
 // Each test links this file into its Termina sources (src/lib/test.fin), and
-// patch.sh copies test_support.c into its smp_patch/build folder, where the generated
+// common/run_test.sh copies test_support.c into its build folder, where the generated
 // Makefile compiles it with the rest of the application. termina.yaml has no
 // "extern" section on purpose: the C is built as a plain source, outside the
 // extern checks of the OSAL, which would refuse printk.

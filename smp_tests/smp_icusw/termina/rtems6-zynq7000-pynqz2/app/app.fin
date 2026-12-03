@@ -11,7 +11,7 @@
 // raising the interrupt of the receiver, which reads the next TC of the link.
 // downlink_task checks the TMs as the ground would.
 //
-// Cores: the patches add them to config.h (tasks, interrupt and timers).
+// Cores: #[core(n)] on each task and handler, cores: in termina.yaml.
 //
 // Platform: rtems6-zynq7000-pynqz2. The receiver takes fpga_0_irq, the line that test_raise_irq(0)
 // raises. The copy of the other platform differs only there.
@@ -98,6 +98,7 @@ emitter ground_timer : PeriodicTimer = {
     period = { tv_sec = 0, tv_usec = 100000 }
 };
 
+#[core(0)]
 handler tc_receiver : CTCReceiver = {
     next = 0,
     tc_pool_port <-> tc_pool,
@@ -106,6 +107,7 @@ handler tc_receiver : CTCReceiver = {
 };
 
 #[priority(10)]
+#[core(0)]
 task manager_task : CManagerTask = {
     tm_store_port <-> tm_store,
     hk_subsystem_port <-> hk_subsystem,
@@ -114,12 +116,14 @@ task manager_task : CManagerTask = {
 };
 
 #[priority(20)]
+#[core(1)]
 task hk_task : CHKTask = {
     hk_subsystem_port <-> hk_subsystem,
     timer <- hk_timer
 };
 
 #[priority(30)]
+#[core(1)]
 task downlink_task : CDownlinkTask = {
     tm_store_port <-> tm_store,
     ground_port <-> ground_checker,
@@ -127,6 +131,7 @@ task downlink_task : CDownlinkTask = {
 };
 
 #[priority(40)]
+#[core(1)]
 task ground_task : CGroundTask = {
     ticks = 0,
     sent = 0,
@@ -134,6 +139,7 @@ task ground_task : CGroundTask = {
 };
 
 #[priority(50)]
+#[core(1)]
 task verdict_task : CVerdictTask = {
     tm_store_port <-> tm_store,
     ground_port <-> ground_checker,

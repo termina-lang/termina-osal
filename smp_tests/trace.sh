@@ -225,7 +225,7 @@ trace_case() {
         *)     usage ;;
     esac
     "$TEST_DIR/run.sh" "$platform" "$2" > /dev/null 2>&1 || true
-    bin=$TEST_DIR/smp_patch/build/$platform/bin/smp_fatal
+    bin=$TEST_DIR/.work/build/$platform/bin/smp_fatal
     first=test_fatal_raise
     # Case 9 fails before any task runs
     [ "$2" != 9 ] || first=termina__app__init

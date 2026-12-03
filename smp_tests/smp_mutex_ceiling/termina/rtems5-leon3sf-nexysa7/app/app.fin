@@ -6,7 +6,7 @@
 // it to the ceiling and times lock/unlock pairs (BENCH lines), while a user
 // task (priority 10 or 11) accesses the same resource.
 //
-// Step: mutexes. The cores are added by the patches (smp_patch/changes.txt):
+// Step: mutexes. The cores (#[core(n)] below):
 //   user_0_task, bench_0_task     core 0
 //   user_1_task, bench_1_task     core 1
 //
@@ -25,6 +25,7 @@ emitter bench_0_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } }
 emitter bench_1_timer : PeriodicTimer = { period = { tv_sec = 1, tv_usec = 0 } };
 
 #[priority(10)]
+#[core(0)]
 task user_0_task : CUser = {
     core = 0, tag = 40,
     value_port <-> res_0,
@@ -32,6 +33,7 @@ task user_0_task : CUser = {
 };
 
 #[priority(11)]
+#[core(1)]
 task user_1_task : CUser = {
     core = 1, tag = 41,
     value_port <-> res_1,
@@ -39,6 +41,7 @@ task user_1_task : CUser = {
 };
 
 #[priority(20)]
+#[core(0)]
 task bench_0_task : CBench = {
     done = false, core = 0, tag_core = 42, mutex_id = 0, ceiling = 10,
     tag_bench = 43, done_id = 1,
@@ -47,6 +50,7 @@ task bench_0_task : CBench = {
 };
 
 #[priority(21)]
+#[core(1)]
 task bench_1_task : CBench = {
     done = false, core = 1, tag_core = 44, mutex_id = 1, ceiling = 11,
     tag_bench = 45, done_id = 2,

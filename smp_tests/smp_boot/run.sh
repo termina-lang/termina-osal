@@ -1,5 +1,5 @@
 #!/bin/sh
-# ./run.sh [-debug] [<platform>]  Applies the patches, builds smp_patch/build/<platform>
+# ./run.sh [-debug] [<platform>]  Builds generated-expected/<platform>
 # (2 cores) against this OSAL and runs it twice (TSIM for LEON3, QEMU for
 # Zynq): with 2 processors it must boot (expected.txt), with 1 it must stop
 # at boot because a core is missing (expected-missing-core.txt). Without a

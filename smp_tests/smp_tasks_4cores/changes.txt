@@ -1,0 +1,68 @@
+smp_tasks_4cores: what generated-expected adds
+==============================================
+
+generated-expected/<platform> is the output of today's transpiler
+(generated-current/<platform>) with the changes below. Only the LEON3
+platform: 4 cores only exist on the Nexys A7.
+
+    include/config.h                  changes 1, 2, 3 and 6
+    main.c                            change 4
+    Makefile                          change 5
+
+The application: a task on each of 4 cores chained by channels (ring_0 ..
+ring_3 on cores 0 .. 3), and on cores 1 and 3 a lower priority idle task
+created first.
+
+
+1. include/config.h: the core of each task
+------------------------------------------
+
+    #define a_idle_3__core 3
+    #define b_idle_1__core 1
+    #define ring_0__core 0
+    #define ring_1__core 1
+    #define ring_2__core 2
+    #define ring_3__core 3
+
+
+2. include/config.h: the number of cores
+----------------------------------------
+
+    #define TERMINA__APP_CONFIG__CORES 4
+
+
+3. include/config.h: the number of irq locks
+--------------------------------------------
+
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 0
+
+
+4. main.c: termina__task__init takes the core
+---------------------------------------------
+
+In termina__app__init_tasks, every call gets <task>__core as the argument
+just before status.
+
+
+5. Makefile: the number of cores for the platform
+-------------------------------------------------
+
+    TERMINA_CORES:=4
+
+
+6. include/config.h: the core of each interrupt and periodic timer
+------------------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 1U, 3U, 0U }
+
+Indexed by vector and by timer id. A handler bound to an interrupt gives
+its core to the vector; a timer is on the core of the task or handler it
+sends to (step 8). Written for every application with interrupts or
+timers, also when every value is 0.
+
+
+Not part of the transpiler output
+---------------------------------
+
+../common/run_test.sh also copies ../common/test_support.c into the build.
+run.sh runs the test only with BOARD=1, on the Nexys A7 through GRMON.

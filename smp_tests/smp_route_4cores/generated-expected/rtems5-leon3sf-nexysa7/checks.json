@@ -1,0 +1,44 @@
+{
+    "summary": {
+        "obligations": 0,
+        "discharged": 0,
+        "checked": 0
+    },
+    "modules": [
+        {
+            "module": "app",
+            "file": "app/app.fin",
+            "obligations": []
+        },
+        {
+            "module": "handlers.irq_counter",
+            "file": "src/handlers/irq_counter.fin",
+            "obligations": []
+        },
+        {
+            "module": "handlers.tick_checker",
+            "file": "src/handlers/tick_checker.fin",
+            "obligations": []
+        },
+        {
+            "module": "lib.test",
+            "file": "src/lib/test.fin",
+            "obligations": []
+        },
+        {
+            "module": "resources.counter",
+            "file": "src/resources/counter.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.checker",
+            "file": "src/tasks/checker.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.raiser",
+            "file": "src/tasks/raiser.fin",
+            "obligations": []
+        }
+    ]
+}

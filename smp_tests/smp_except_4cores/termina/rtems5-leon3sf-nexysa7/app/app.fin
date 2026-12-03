@@ -5,8 +5,8 @@
 // three cores, its next heartbeat prints FAIL 999 (common/test_support.c).
 // At the end, run.sh checks that the three cores are parked.
 //
-// Step: quiesce, 4 cores (the Nexys A7 only: TSIM runs 2). The cores are added
-// by the patches (smp_patch/changes.txt):
+// Step: quiesce, 4 cores (the Nexys A7 only: TSIM runs 2).
+// The cores (#[core(n)] below):
 //   faulty_task core 2   heartbeat_0 core 0   heartbeat_1 core 1
 //   heartbeat_3 core 3
 // faulty_task starts the heartbeats through their channels in the rounds
@@ -29,6 +29,7 @@ handler fault_handler : CFault = {
 };
 
 #[priority(10)]
+#[core(2)]
 task faulty_task : CFaulty = {
     rounds = 0,
     values = [0; 4],
@@ -39,10 +40,13 @@ task faulty_task : CFaulty = {
 };
 
 #[priority(20)]
+#[core(0)]
 task heartbeat_0 : CHeartbeat = { steps = 0, core = 0, tag = 51, go_in <- go_0 };
 
 #[priority(21)]
+#[core(1)]
 task heartbeat_1 : CHeartbeat = { steps = 0, core = 1, tag = 52, go_in <- go_1 };
 
 #[priority(22)]
+#[core(3)]
 task heartbeat_3 : CHeartbeat = { steps = 0, core = 3, tag = 53, go_in <- go_3 };

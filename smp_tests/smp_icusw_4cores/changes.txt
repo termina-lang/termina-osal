@@ -1,0 +1,26 @@
+smp_icusw_4cores: what generated-expected adds
+==============================================
+
+smp_icusw on the 4 cores of the Nexys A7 (LEON3 only). The changes are those
+of smp_icusw (see its changes.txt) with these values:
+
+    #define downlink_task__core 2
+    #define ground_task__core 3
+    #define hk_task__core 1
+    #define manager_task__core 0
+    #define verdict_task__core 3
+    #define ground_checker__mutex_core 2
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 0U }
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 2U, 2U, 3U, 1U }
+    #define TERMINA__APP_CONFIG__CORES 4
+    TERMINA_CORES:=4
+
+The timers are downlink_timer (core 2, downlink_task), end_timer and
+ground_timer (core 3: verdict_task and ground_task) and hk_timer (core 1). The MrsP mutexes get a ceiling
+for each of the 4 cores; on a core where no task takes the mutex the value
+only has to be a valid priority:
+    hk_subsystem     10, 20, 30, 40   (taken on cores 0 and 1)
+    tm_store         10, 20, 30, 50   (taken on cores 0, 1, 2 and 3)
+    ground_checker   10, 20, 30, 50   (taken on cores 2 and 3; a Ceiling
+                                       mutex in smp_icusw, where both users
+                                       are on core 1)

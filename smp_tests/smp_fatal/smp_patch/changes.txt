@@ -1,7 +1,0 @@
-smp_fatal: changes made by the patches
-======================================
-
-The patches are the ones of smp_except (see its changes.txt): the core of each
-task, the number of cores and of irq locks, and TERMINA_CORES:=2. Nothing else:
-what changes from one case to the next is TEST_FATAL_CASE (see ../run.sh),
-which common/test_support.c reads.

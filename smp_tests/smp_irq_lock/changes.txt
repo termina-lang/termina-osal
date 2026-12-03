@@ -1,0 +1,161 @@
+smp_irq_lock: what generated-expected adds
+==========================================
+
+generated-expected/<platform> is the output of today's transpiler
+(generated-current/<platform>) with the changes below, the same for every
+platform. They add what the transpiler must generate for the OSAL with
+interrupt locks identified by an id (plan step 3, "locks"), the number of
+cores every application now declares (plan step 4, changes 6 and 7), the core
+of each task (plan step 5, changes 8 and 9) and the core of each mutex (plan
+step 9, change 10):
+
+    include/config.h                  changes 1, 2, 6, 8, 10 and 11
+    main.c                            changes 3, 4, 5, 9 and 10
+    Makefile                          change 7
+
+./gen.sh diff smp_irq_lock shows the exact lines (- today, + expected).
+
+The application: shared_counter is used by two tasks and by an interrupt
+handler (irq_10 on LEON3, fpga_0_irq on Zynq), so Termina protects it with an
+irq lock. It is the only irq lock of the application, so it gets id 0. system_entry is only used by tasks, so it
+keeps its mutex and is not affected by this step.
+
+
+1. include/config.h: the number of irq locks
+--------------------------------------------
+
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 1
+
+Added after TERMINA__APP_CONFIG__MUTEXES. The OSAL sizes its table of irq
+locks with it (shared/include/termina/shared/lock.h) and stops with an #error
+when it is missing, so the transpiler must emit it in every application, with
+0 when there is no irq lock.
+
+
+2. include/config.h: the id of each irq lock
+--------------------------------------------
+
+    #define shared_counter__irq_lock_id 0
+
+Added after the mutex ids. One per resource protected by an irq lock, named
+<resource>__irq_lock_id, numbered from 0 like the other ids.
+
+
+3. main.c: new function termina__app__init_irq_locks
+----------------------------------------------------
+
+    static void termina__app__init_irq_locks(termina__error_code_t * const status) {
+
+        *status = termina__error__none;
+
+        termina__irq_lock__init(shared_counter__irq_lock_id, status);
+
+    }
+
+Added after termina__app__init_mutexes, with the same shape: one call to
+termina__irq_lock__init per irq lock, the next ones chained with
+"if (termina__error__none == *status) { ... }" as the mutexes are. Like
+termina__app__init_mutexes, it is only generated when the application has irq
+locks.
+
+
+4. main.c: termina__app__init calls it
+--------------------------------------
+
+    if (termina__error__none == *status) {
+
+        termina__app__init_irq_locks(status);
+
+    }
+
+Added right after the call to termina__app__init_mutexes and before
+termina__app__enable_protection. The locks must exist before the resources
+start using them (step 5) and before termina__app__init_emitters installs the
+timers and interrupts whose handlers take them.
+
+
+5. main.c: termina__app__enable_protection gives the resource its lock
+----------------------------------------------------------------------
+
+    shared_counter._lock_type.type = termina__resource_lock_type__irq;
+  + shared_counter._lock_type.irq.lock_id = shared_counter__irq_lock_id;
+
+One line after every irq lock type, so that termina__resource__lock and
+termina__resource__unlock know which lock to take.
+
+
+6. include/config.h: the number of cores
+----------------------------------------
+
+    #define TERMINA__APP_CONFIG__CORES 1
+
+Added before TERMINA__APP_CONFIG__POOLS. Every application must define it:
+the RTEMS back-end stops with an #error when it is missing
+(os/rtems/src/main.c). This test runs on one core.
+
+
+7. Makefile: the same number for the platform
+---------------------------------------------
+
+    TERMINA_CORES:=1
+
+Added right before the include of platform.mk, which reads it to choose the
+single-core or the SMP board support package. It must be the same number as
+change 6.
+
+
+8. include/config.h: the core of each task
+------------------------------------------
+
+    #define adder_a_task__core 0
+    #define adder_b_task__core 0
+    #define checker_task__core 0
+
+Added after the task ids, one per task, named <task>__core. All 0 here: a
+single core. smp_irq_lock_2cores is this test with adder_b_task on core 1.
+
+
+9. main.c: termina__task__init takes the core
+---------------------------------------------
+
+    termina__task__init(adder_a_task__task_id, 10, 4096U,
+                        &termina__task_entry__CAdderA, &adder_a_task, adder_a_task__core, status);
+
+In termina__app__init_tasks, every call gets <task>__core as the argument
+just before status.
+
+
+10. config.h and main.c: the core of each mutex
+-----------------------------------------------
+
+    #define system_entry__mutex_core 0
+
+    termina__mutex__init(system_entry__mutex_id, protocol, system_entry__mutex_core,
+                         status);
+
+After the mutex ids, and as the argument just before status. system_entry
+stays a Ceiling mutex: every user is on core 0.
+
+
+11. include/config.h: the core of each interrupt and periodic timer
+-------------------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 0U }   (LEON3)
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U, 0U, 0U }
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [61] = 0U }   (Zynq)
+
+Indexed by vector and by timer id. A handler bound to an interrupt gives
+its core to the vector; a timer is on the core of the task or handler it
+sends to (step 8). Written for every application with interrupts or
+timers, also when every value is 0.
+
+
+Not part of the transpiler output
+---------------------------------
+
+../common/run_test.sh also copies ../common/test_support.c into the build: the
+C of the test helpers declared in common/test.fin. The generated Makefile
+compiles every .c in that folder, so nothing else is needed.
+
+../../common/run_test.sh passes PLATFORM and TERMINA_OSAL_DIR (and
+RTEMS6_BSP_BASE for Zynq) on the make command line.

@@ -1,0 +1,130 @@
+smp_except_lock: what generated-expected adds
+=============================================
+
+generated-expected/<platform> is the output of today's transpiler
+(generated-current/<platform>) with the changes below, the same for every
+platform. Step 6 (quiesce) adds nothing to the transpiler output: generated-expected only
+carries what steps 3 to 5 need, for an application with an irq lock and
+tasks on 2 cores.
+
+    include/config.h                  changes 1 to 4 and 10
+    main.c                            changes 5 to 8
+    Makefile                          change 9
+
+The application: slots is used by faulty_task (core 0), waiter_task (core 1)
+and toucher_handler, so Termina protects it with an irq lock. The interrupt of
+toucher_handler is never raised. faulty_task starts waiter_task through
+go_channel; two periods later it spins inside slots.touch, with the lock taken,
+and then raises EArrayIndexOutOfBounds there. waiter_task, in a loop of touch
+calls, is by then spinning on the lock with its interrupts disabled, so it
+never takes the shutdown request of the quiesce. The quiesce stops waiting for
+it after its time limit and the system_except handler runs (DONE 9). Without
+the time limit the quiesce waits forever and the test fails (no LOG 900 0, no
+DONE 9) on both platforms.
+
+
+1. include/config.h: the id of the irq lock (step 3)
+----------------------------------------------------
+
+    #define slots__irq_lock_id 0
+
+Before the task ids (the application has no mutexes).
+
+
+2. include/config.h: the core of each task (step 5)
+---------------------------------------------------
+
+    #define faulty_task__core 0
+    #define waiter_task__core 1
+
+
+3. include/config.h: the number of cores (step 4)
+-------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__CORES 2
+
+
+4. include/config.h: the number of irq locks (step 3)
+-----------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 1
+
+
+5. main.c: new function termina__app__init_irq_locks (step 3)
+------------------------------------------------------------
+
+    static void termina__app__init_irq_locks(termina__error_code_t * const status) {
+
+        *status = termina__error__none;
+
+        termina__irq_lock__init(slots__irq_lock_id, status);
+
+    }
+
+Before termina__app__init_msg_queues.
+
+
+6. main.c: termina__app__init calls it (step 3)
+-----------------------------------------------
+
+The application has no mutexes, so the irq locks are the first step that can
+fail after the message queues. Following the rule of the transpiler (the
+steps that cannot fail share the check of the next step that can), the call
+goes after termina__app__init_channel_connections, and
+termina__app__enable_protection moves into the next block, with
+termina__app__init_emitters:
+
+    if (termina__error__none == *status) {
+
+        termina__app__init_channel_connections();
+
+        termina__app__init_irq_locks(status);
+
+    }
+
+    if (termina__error__none == *status) {
+
+        termina__app__enable_protection();
+
+        termina__app__init_emitters(status);
+
+    }
+
+
+7. main.c: termina__app__enable_protection gives the resource its lock (step 3)
+------------------------------------------------------------------------------
+
+    slots._lock_type.irq.lock_id = slots__irq_lock_id;
+
+
+8. main.c: termina__task__init takes the core (step 5)
+------------------------------------------------------
+
+<task>__core as the argument just before status.
+
+
+9. Makefile: the number of cores for the platform (step 4)
+----------------------------------------------------------
+
+    TERMINA_CORES:=2
+
+
+10. include/config.h: the core of each interrupt and periodic timer
+-------------------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 0U }   (LEON3)
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U }
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [61] = 0U }   (Zynq)
+
+Indexed by vector and by timer id. A handler bound to an interrupt gives
+its core to the vector; a timer is on the core of the task or handler it
+sends to (step 8). Written for every application with interrupts or
+timers, also when every value is 0.
+
+
+Not part of the transpiler output
+---------------------------------
+
+../common/run_test.sh also copies ../common/test_support.c into the build
+and passes PLATFORM and TERMINA_OSAL_DIR (and RTEMS6_BSP_BASE for Zynq)
+on the make command line.

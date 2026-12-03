@@ -1,0 +1,19 @@
+smp_route_4cores: what generated-expected adds
+==============================================
+
+smp_route on the 4 cores of the Nexys A7 (LEON3 only). The changes are those
+of smp_route (see its changes.txt) with these values:
+
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 3U, [11] = 2U, [12] = 1U, [13] = 0U }
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 2U, 0U, 0U, 1U, 2U, 3U }
+    #define checker_task__core 2
+    #define raiser_task__core 0
+    #define TERMINA__APP_CONFIG__CORES 4
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 4    (one per counter, ids 0 to 3)
+    TERMINA_CORES:=4
+
+The interrupts go in reverse (irq_10 to core 3 ... irq_13 to core 0), so
+that none of them stays on the core the install enables it on (core 0)
+except the last one. The timers are checker_timer, raise_timer and one per
+core (tick_core_0_timer to tick_core_3_timer). irq_14 is the
+inter-processor interrupt of RTEMS and must not be used.

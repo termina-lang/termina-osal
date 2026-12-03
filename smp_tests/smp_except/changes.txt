@@ -1,0 +1,70 @@
+smp_except: what generated-expected adds
+========================================
+
+generated-expected/<platform> is the output of today's transpiler
+(generated-current/<platform>) with the changes below, the same for every
+platform. Step 6 (quiesce) adds nothing to the transpiler output: generated-expected only
+carries what steps 3 to 5 need, for an application with tasks on 2 cores.
+
+    include/config.h                  changes 1, 2, 3 and 6
+    main.c                            change 4
+    Makefile                          change 5
+
+The application: faulty_task on core 0 starts heartbeat_task on core 1 through
+go_channel, and two periods later raises EArrayIndexOutOfBounds. heartbeat_task
+logs in a long loop that depends on nothing of core 0, so only the quiesce can
+stop it. The system_except handler (fault_handler) marks the start of the
+exception handling (LOG 900 <core>) and spins; a heartbeat after the mark
+prints FAIL 999. With the quiesce of the RTEMS back-end before step 6, the test
+fails with FAIL 999 on both platforms.
+
+
+1. include/config.h: the core of each task (step 5)
+---------------------------------------------------
+
+    #define faulty_task__core 0
+    #define heartbeat_task__core 1
+
+
+2. include/config.h: the number of cores (step 4)
+-------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__CORES 2
+
+
+3. include/config.h: the number of irq locks (step 3)
+-----------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__IRQ_LOCKS 0
+
+
+4. main.c: termina__task__init takes the core (step 5)
+------------------------------------------------------
+
+<task>__core as the argument just before status, in every call of
+termina__app__init_tasks.
+
+
+5. Makefile: the number of cores for the platform (step 4)
+----------------------------------------------------------
+
+    TERMINA_CORES:=2
+
+
+6. include/config.h: the core of each interrupt and periodic timer
+------------------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U }
+
+Indexed by vector and by timer id. A handler bound to an interrupt gives
+its core to the vector; a timer is on the core of the task or handler it
+sends to (step 8). Written for every application with interrupts or
+timers, also when every value is 0.
+
+
+Not part of the transpiler output
+---------------------------------
+
+../common/run_test.sh also copies ../common/test_support.c into the build
+and passes PLATFORM and TERMINA_OSAL_DIR (and RTEMS6_BSP_BASE for Zynq)
+on the make command line.

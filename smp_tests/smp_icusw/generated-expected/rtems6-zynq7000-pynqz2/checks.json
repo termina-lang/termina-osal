@@ -1,0 +1,614 @@
+{
+    "summary": {
+        "obligations": 37,
+        "discharged": 36,
+        "checked": 1
+    },
+    "modules": [
+        {
+            "module": "app",
+            "file": "app/app.fin",
+            "obligations": []
+        },
+        {
+            "module": "common.pus",
+            "file": "src/common/pus.fin",
+            "obligations": []
+        },
+        {
+            "module": "handlers.tc_receiver",
+            "file": "src/handlers/tc_receiver.fin",
+            "obligations": []
+        },
+        {
+            "module": "lib.accept",
+            "file": "src/lib/accept.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 53,
+                        "column": 5
+                    },
+                    "end": {
+                        "line": 53,
+                        "column": 20
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 54,
+                        "column": 5
+                    },
+                    "end": {
+                        "line": 54,
+                        "column": 20
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                }
+            ]
+        },
+        {
+            "module": "lib.test",
+            "file": "src/lib/test.fin",
+            "obligations": []
+        },
+        {
+            "module": "lib.uplink",
+            "file": "src/lib/uplink.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 64,
+                        "column": 9
+                    },
+                    "end": {
+                        "line": 64,
+                        "column": 21
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "value",
+                    "reason": "the index stays between 0 and 3"
+                },
+                {
+                    "start": {
+                        "line": 79,
+                        "column": 9
+                    },
+                    "end": {
+                        "line": 79,
+                        "column": 21
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 84,
+                        "column": 9
+                    },
+                    "end": {
+                        "line": 84,
+                        "column": 21
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 89,
+                        "column": 9
+                    },
+                    "end": {
+                        "line": 89,
+                        "column": 21
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 100,
+                        "column": 9
+                    },
+                    "end": {
+                        "line": 100,
+                        "column": 21
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                }
+            ]
+        },
+        {
+            "module": "resources.ground_checker",
+            "file": "src/resources/ground_checker.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 53,
+                        "column": 25
+                    },
+                    "end": {
+                        "line": 53,
+                        "column": 40
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 54,
+                        "column": 26
+                    },
+                    "end": {
+                        "line": 54,
+                        "column": 41
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 87,
+                        "column": 30
+                    },
+                    "end": {
+                        "line": 87,
+                        "column": 45
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 88,
+                        "column": 27
+                    },
+                    "end": {
+                        "line": 88,
+                        "column": 42
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 120,
+                        "column": 16
+                    },
+                    "end": {
+                        "line": 120,
+                        "column": 32
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 123,
+                        "column": 19
+                    },
+                    "end": {
+                        "line": 123,
+                        "column": 35
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                }
+            ]
+        },
+        {
+            "module": "resources.hk_subsystem",
+            "file": "src/resources/hk_subsystem.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 66,
+                        "column": 13
+                    },
+                    "end": {
+                        "line": 66,
+                        "column": 27
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 86,
+                        "column": 29
+                    },
+                    "end": {
+                        "line": 86,
+                        "column": 43
+                    },
+                    "property": "shift-below-width",
+                    "status": "discharged",
+                    "prover": "value",
+                    "reason": "the amount stays between 0 and 1"
+                },
+                {
+                    "start": {
+                        "line": 95,
+                        "column": 33
+                    },
+                    "end": {
+                        "line": 95,
+                        "column": 47
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 96,
+                        "column": 33
+                    },
+                    "end": {
+                        "line": 96,
+                        "column": 47
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 97,
+                        "column": 33
+                    },
+                    "end": {
+                        "line": 97,
+                        "column": 47
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 98,
+                        "column": 33
+                    },
+                    "end": {
+                        "line": 98,
+                        "column": 47
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 119,
+                        "column": 17
+                    },
+                    "end": {
+                        "line": 119,
+                        "column": 32
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 120,
+                        "column": 17
+                    },
+                    "end": {
+                        "line": 120,
+                        "column": 32
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 121,
+                        "column": 17
+                    },
+                    "end": {
+                        "line": 121,
+                        "column": 32
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 126,
+                        "column": 29
+                    },
+                    "end": {
+                        "line": 126,
+                        "column": 44
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "value",
+                    "reason": "the index stays between 3 and 11"
+                },
+                {
+                    "start": {
+                        "line": 168,
+                        "column": 29
+                    },
+                    "end": {
+                        "line": 168,
+                        "column": 39
+                    },
+                    "property": "shift-below-width",
+                    "status": "discharged",
+                    "prover": "value",
+                    "reason": "the amount stays between 0 and 1"
+                }
+            ]
+        },
+        {
+            "module": "resources.sensor_array",
+            "file": "src/resources/sensor_array.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 25,
+                        "column": 16
+                    },
+                    "end": {
+                        "line": 25,
+                        "column": 34
+                    },
+                    "property": "non-zero-divisor",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the divisor is a constant"
+                },
+                {
+                    "start": {
+                        "line": 25,
+                        "column": 16
+                    },
+                    "end": {
+                        "line": 25,
+                        "column": 48
+                    },
+                    "property": "non-zero-divisor",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the divisor is a constant"
+                }
+            ]
+        },
+        {
+            "module": "resources.sys_data_pool",
+            "file": "src/resources/sys_data_pool.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 19,
+                        "column": 27
+                    },
+                    "end": {
+                        "line": 19,
+                        "column": 50
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "value",
+                    "reason": "the index stays between 0 and 9"
+                },
+                {
+                    "start": {
+                        "line": 29,
+                        "column": 13
+                    },
+                    "end": {
+                        "line": 29,
+                        "column": 37
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "value",
+                    "reason": "the index stays between 0 and 9"
+                }
+            ]
+        },
+        {
+            "module": "resources.tm_store",
+            "file": "src/resources/tm_store.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 25,
+                        "column": 33
+                    },
+                    "end": {
+                        "line": 25,
+                        "column": 74
+                    },
+                    "property": "non-zero-divisor",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the divisor is a constant"
+                },
+                {
+                    "start": {
+                        "line": 26,
+                        "column": 13
+                    },
+                    "end": {
+                        "line": 26,
+                        "column": 29
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "value",
+                    "reason": "the index stays between 0 and 31"
+                },
+                {
+                    "start": {
+                        "line": 41,
+                        "column": 23
+                    },
+                    "end": {
+                        "line": 41,
+                        "column": 44
+                    },
+                    "property": "index-in-bounds",
+                    "status": "checked"
+                },
+                {
+                    "start": {
+                        "line": 42,
+                        "column": 27
+                    },
+                    "end": {
+                        "line": 42,
+                        "column": 58
+                    },
+                    "property": "non-zero-divisor",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the divisor is a constant"
+                }
+            ]
+        },
+        {
+            "module": "tasks.downlink",
+            "file": "src/tasks/downlink.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 18,
+                        "column": 16
+                    },
+                    "end": {
+                        "line": 18,
+                        "column": 31
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 20,
+                        "column": 16
+                    },
+                    "end": {
+                        "line": 20,
+                        "column": 31
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 22,
+                        "column": 16
+                    },
+                    "end": {
+                        "line": 22,
+                        "column": 31
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                }
+            ]
+        },
+        {
+            "module": "tasks.ground",
+            "file": "src/tasks/ground.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.housekeeping",
+            "file": "src/tasks/housekeeping.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.manager",
+            "file": "src/tasks/manager.fin",
+            "obligations": [
+                {
+                    "start": {
+                        "line": 47,
+                        "column": 62
+                    },
+                    "end": {
+                        "line": 47,
+                        "column": 72
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                },
+                {
+                    "start": {
+                        "line": 51,
+                        "column": 60
+                    },
+                    "end": {
+                        "line": 51,
+                        "column": 70
+                    },
+                    "property": "index-in-bounds",
+                    "status": "discharged",
+                    "prover": "constant",
+                    "reason": "the index is a constant"
+                }
+            ]
+        },
+        {
+            "module": "tasks.verdict",
+            "file": "src/tasks/verdict.fin",
+            "obligations": []
+        }
+    ]
+}

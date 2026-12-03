@@ -1,0 +1,34 @@
+{
+    "summary": {
+        "obligations": 0,
+        "discharged": 0,
+        "checked": 0
+    },
+    "modules": [
+        {
+            "module": "app",
+            "file": "app/app.fin",
+            "obligations": []
+        },
+        {
+            "module": "handlers.fault",
+            "file": "src/handlers/fault.fin",
+            "obligations": []
+        },
+        {
+            "module": "lib.test",
+            "file": "src/lib/test.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.faulty",
+            "file": "src/tasks/faulty.fin",
+            "obligations": []
+        },
+        {
+            "module": "tasks.heartbeat",
+            "file": "src/tasks/heartbeat.fin",
+            "obligations": []
+        }
+    ]
+}

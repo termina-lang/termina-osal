@@ -1,15 +1,15 @@
 // smp_mutex_4cores: two counters protected by mutexes, on 4 cores.
 //   shared_res  added to from cores 0, 1 and 2 and checked from core 3: an
-//               MrsP mutex with one ceiling per core (the patches change its
-//               protocol). One user per core.
+//               MrsP mutex with one ceiling per core (its users are on several
+//               cores). One user per core.
 //   local_res   used only by tasks of core 3: a priority ceiling mutex,
-//               created for core 3 (the patches give its core), so Init
+//               created for core 3 (the core of its users), so Init
 //               moves to the last core to create it.
 // The add procedure reads, spins and writes back, so a mutex that does not
 // exclude the other cores loses updates and the checkers see a wrong total.
 //
-// Step: mutexes, 4 cores (the Nexys A7 only: TSIM runs 2). The cores are
-// added by the patches (smp_patch/changes.txt):
+// Step: mutexes, 4 cores (the Nexys A7 only: TSIM runs 2).
+// The cores (#[core(n)] below):
 //   shared_a_task core 0   shared_b_task core 1   shared_c_task core 2
 //   shared_checker_task, local_a_task, local_b_task, local_checker_task core 3
 //
@@ -33,42 +33,49 @@ emitter shared_checker_timer : PeriodicTimer = { period = { tv_sec = 8, tv_usec 
 emitter local_checker_timer : PeriodicTimer = { period = { tv_sec = 8, tv_usec = 0 } };
 
 #[priority(10)]
+#[core(0)]
 task shared_a_task : CAdder = {
     rounds = 0, core = 0, tag = 30, done_id = 1,
     counter_port <-> shared_res, timer <- shared_a_timer
 };
 
 #[priority(20)]
+#[core(1)]
 task shared_b_task : CAdder = {
     rounds = 0, core = 1, tag = 31, done_id = 2,
     counter_port <-> shared_res, timer <- shared_b_timer
 };
 
 #[priority(30)]
+#[core(2)]
 task shared_c_task : CAdder = {
     rounds = 0, core = 2, tag = 32, done_id = 3,
     counter_port <-> shared_res, timer <- shared_c_timer
 };
 
 #[priority(40)]
+#[core(3)]
 task local_a_task : CAdder = {
     rounds = 0, core = 3, tag = 33, done_id = 4,
     counter_port <-> local_res, timer <- local_a_timer
 };
 
 #[priority(50)]
+#[core(3)]
 task local_b_task : CAdder = {
     rounds = 0, core = 3, tag = 34, done_id = 5,
     counter_port <-> local_res, timer <- local_b_timer
 };
 
 #[priority(60)]
+#[core(3)]
 task local_checker_task : CChecker = {
     checked = false, adders = 2, core = 3, tag_core = 35, tag_total = 36, done_id = 6,
     counter_port <-> local_res, timer <- local_checker_timer
 };
 
 #[priority(70)]
+#[core(3)]
 task shared_checker_task : CChecker = {
     checked = false, adders = 3, core = 3, tag_core = 37, tag_total = 38, done_id = 7,
     counter_port <-> shared_res, timer <- shared_checker_timer

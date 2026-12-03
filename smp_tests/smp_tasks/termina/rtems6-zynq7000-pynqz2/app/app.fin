@@ -1,8 +1,7 @@
 // smp_tasks: tasks placed on both cores, a channel crossing them, and two
 // tasks of different priority sharing core 1.
 //
-// Step: tasks on cores. The cores are added by the patches
-// (smp_patch/changes.txt), until Termina can state them:
+// Step: tasks on cores. The cores (#[core(n)] below):
 //   producer_task  core 0
 //   consumer_task  core 1
 //   ticker_task    core 1
@@ -26,6 +25,7 @@ emitter ticker_timer : PeriodicTimer = {
 channel seq_channel : MsgQueue<u32; 8>;
 
 #[priority(10)]
+#[core(0)]
 task producer_task : CProducer = {
     count = 0,
     timer <- producer_timer,
@@ -33,12 +33,14 @@ task producer_task : CProducer = {
 };
 
 #[priority(20)]
+#[core(1)]
 task consumer_task : CConsumer = {
     expected = 0,
     seq_in <- seq_channel
 };
 
 #[priority(30)]
+#[core(1)]
 task ticker_task : CTicker = {
     count = 0,
     timer <- ticker_timer

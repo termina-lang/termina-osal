@@ -1,6 +1,6 @@
 #!/bin/sh
-# BOARD=1 ./run.sh [-debug]  Applies the patches, builds
-# smp_patch/build/rtems5-leon3sf-nexysa7 (4 cores) against this OSAL, runs it on
+# BOARD=1 ./run.sh [-debug]  Builds
+# generated-expected/rtems5-leon3sf-nexysa7 (4 cores) against this OSAL, runs it on
 # the Nexys A7 through GRMON and checks expected.txt. 4 cores only exist on the
 # board (TSIM runs at most 2, QEMU's Zynq 2), so without BOARD=1 the test is
 # skipped.

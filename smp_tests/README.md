@@ -1,37 +1,40 @@
 # SMP tests
 
 One folder per feature of the SMP support, added once the feature works.
-Each test is a Termina application whose generated code is completed, with
-patches, by what the transpiler does not emit yet.
+Each test is a Termina application written as it will be once Termina knows
+cores, with the C code the transpiler should generate for it. Until the
+transpiler does, the tests run that expected code.
 
 ```
 smp_tests/
+  test.sh                     menu to run the tests (see Running)
+  gen.sh                      generates and compares the code of a test
   run_all.sh                  runs every test
   common/                     shared by every test
     test.fin                  Termina declarations of the test helpers
     test_support.c            their C implementation
-    run_test.sh               patches, builds, runs and checks a test
+    run_test.sh               builds, runs and checks a test
   <test>/
-    termina/
+    termina/                  the Termina sources, with the new syntax
       src/                    the Termina modules, shared by the platforms
       <platform>/             one Termina project per platform:
-        termina.yaml            platform and its interrupt flags
-        app/app.fin             the application (differs only in the
-                                interrupt names of the platform)
+        termina.yaml            platform, cores: and interrupt flags
+        app/app.fin             the application, with #[core(n)] (differs
+                                only in the interrupt names of the platform)
         src -> ../src
-        build/                  what today's transpiler generates (never edited)
-    smp_patch/
-      patches/                one patch per changed file, the same for every
-                              platform: patches/main.c.patch changes
-                              build/<platform>/main.c
-      changes.txt             what the patches change and why
-      patch.sh                copies termina/<platform>/build to
-                              build/<platform> and applies patches/
-      build/<platform>/       the result (not in git: patch.sh recreates it)
-    tbuild.sh                 regenerates termina/<platform>/build
-    run.sh                    patches, builds and runs every platform
+    generated-current/<p>/    what the installed transpiler generates from
+                              termina/ (only gen.sh writes here)
+    generated-expected/<p>/   what it should generate: the code that is built
+                              and run
+    changes.txt               what generated-expected adds, and why
+    run.sh                    builds and runs every platform
     expected.txt              lines the output must contain
+    prints.txt                what each output line means (PRINT=1)
 ```
+
+Built files never go into these folders: `run.sh` builds in
+`<test>/.work/build/<platform>` and `gen.sh` runs the transpiler in
+`<test>/.work/gen` (both git-ignored).
 
 ## Tests
 
@@ -109,9 +112,11 @@ run time in its first lines. The output is in
 line and every line of `expected.txt` is there (a run may name another file,
 as `smp_boot` does for its run with a core missing).
 
-The number of cores an application is built for comes from its patched
-`config.h` (`TERMINA__APP_CONFIG__CORES`) and `Makefile` (`TERMINA_CORES`),
-not from `run.sh`: the simulated processors may differ on purpose.
+The number of cores an application is built for comes from its
+`generated-expected` `config.h` (`TERMINA__APP_CONFIG__CORES`) and `Makefile`
+(`TERMINA_CORES`), not from `run.sh`: the simulated processors may differ on
+purpose. `FROM=current ./<test>/run.sh` builds `generated-current` instead,
+to run what the installed transpiler really generates.
 
 | Platform | Runs on | Needs |
 | --- | --- | --- |
@@ -221,8 +226,8 @@ NOTE 1 2 c0 t=41ms               raiser_task raised both test interrupts, round 
 ./console.sh -gdb -debug smp_except rtems5-leon3sf-nexysa7 2
 ```
 
-`console.sh [-debug] [-gdb] [-O0] <test> [<platform>] [<cpus>]` applies the
-patches and builds the test as its `run.sh` does, then starts the simulator in
+`console.sh [-debug] [-gdb] [-O0] <test> [<platform>] [<cpus>]` builds the
+test as its `run.sh` does, then starts the simulator in
 the terminal with the program loaded and stopped; nothing is checked. The
 platform defaults to the first one of the test's `run.sh`, the processors to
 its `CPUS` (2 when it has none). `-O0` builds with `-O0 -g3`
@@ -263,36 +268,51 @@ trace goes to `smp_fatal/trace-flow-<target>-<name>.log`.
 For `board`, only one GRMON can use the JTAG link. `ddr2delay scan` runs first,
 because the memory does not work without it after the board is programmed.
 
-## Changing the patches
+## The generated code
 
-You never write a patch by hand. The patches are the same for every platform,
-so make the changes on one of them:
+`termina/` is the application as it will be written once Termina knows
+cores: `cores: <n>` in each `termina.yaml` and `#[core(n)]` on each task and
+on each handler of an interrupt or a timer (a separate attribute: today's
+transpiler accepts it and ignores it). From it:
 
-1. `./smp_patch/patch.sh` to get `smp_patch/build/<platform>` with the current
-   patches.
-2. Edit the files in `smp_patch/build/<platform>`.
-3. `./smp_patch/patch.sh save <platform>` writes `smp_patch/patches` from your
-   edits and applies them to the builds of the other platforms.
-4. Update `smp_patch/changes.txt`.
+- `generated-current/<platform>` is what the installed transpiler generates.
+  Only `gen.sh` writes it.
+- `generated-expected/<platform>` is what the transpiler should generate: the
+  same files plus what SMP needs (cores, mutex protocols, irq lock ids, core
+  tables). It is what `run.sh` builds, and it is edited by hand.
+- `changes.txt` explains each difference between the two.
 
-`patch.sh` (and so `run.sh`) refuses to recreate `smp_patch/build/<platform>`
-while it has edits that are not saved.
+```sh
+./gen.sh diff smp_route         # what the transpiler does not generate yet
+./gen.sh diff -q smp_route      # only the files (config.h, main.c, Makefile)
+./gen.sh update smp_route       # after editing termina/ or a new transpiler
+./gen.sh check smp_route        # 0 only when both are the same
+```
 
-After changing the Termina sources, run `./tbuild.sh`, then `./run.sh`. If a
-patch no longer applies, `patch` says which file: redo that change in
-`smp_patch/build/<platform>` and save again.
+`gen.sh update` runs the transpiler on a copy of `termina/` into
+`generated-current`, and carries what changed into `generated-expected` with
+a three-way merge (`git merge-file`), so the SMP additions stay. When a
+change touches lines that `generated-expected` also changed, it leaves
+`<<<<<<<` markers in that file and exits 1: fix the file by hand, then run
+the test.
+
+When the transpiler supports SMP: `./gen.sh update <test>` for every test,
+then `./gen.sh check <test>` must succeed, and `FROM=current ./<test>/run.sh`
+must pass. `generated-expected` can then seed the transpiler's golden tests.
 
 ## Adding a test
 
 1. Copy a test folder and rename it; change `name:` in every
-   `termina/<platform>/termina.yaml`.
+   `termina/<platform>/termina.yaml` and set `cores:`.
 2. Write the Termina modules in `termina/src` (`src/lib/test.fin` is a link to
    `common/test.fin`) and the application in each `termina/<platform>/app`,
-   and run `./tbuild.sh`. Raise interrupts with `test_raise_irq(n)`: test
-   interrupt `n` is `irq_<10+n>` on LEON3 and `fpga_<n>_irq` on Zynq.
-3. Empty `smp_patch/patches`, run `./smp_patch/patch.sh`, make the changes in
-   `smp_patch/build/<platform>`, run `./smp_patch/patch.sh save <platform>`,
-   write `changes.txt`.
+   with `#[core(n)]` on the tasks and handlers. Raise interrupts with
+   `test_raise_irq(n)`: test interrupt `n` is `irq_<10+n>` on LEON3 and
+   `fpga_<n>_irq` on Zynq.
+3. Remove `generated-current` and `generated-expected` and run
+   `./gen.sh update <test>`: `generated-expected` starts as a copy of
+   `generated-current`. Edit `generated-expected` with what SMP needs (the
+   other tests show how) and write `changes.txt`.
 4. Write `expected.txt` and adjust the first lines of `run.sh`.
 5. Write `prints.txt`: what each output line means (see Seeing what happens).
 

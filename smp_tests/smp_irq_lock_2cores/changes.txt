@@ -1,0 +1,38 @@
+smp_irq_lock_2cores: what generated-expected adds
+=================================================
+
+This test is smp_irq_lock with adder_b_task on core 1, so that the irq lock
+must exclude the other core and not only the interrupts of its own. The
+Termina sources differ only in ADDER_B_CORE (src/tasks/adder_b.fin) and the
+comments of app/app.fin.
+
+The changes are those of smp_irq_lock (see its changes.txt, changes 1 to
+10), with these changes for 2 cores:
+
+    include/config.h    #define TERMINA__APP_CONFIG__CORES 2
+    include/config.h    #define adder_b_task__core 1
+    Makefile            TERMINA_CORES:=2
+    main.c              system_entry is used from both cores (adder_a_task on
+                        core 0, adder_b_task on core 1), so it becomes MrsP:
+                            protocol._variant = MutexProtocol__MrsP;
+                            protocol.MrsP._0[0] = 10;
+                            protocol.MrsP._0[1] = 20;
+                        (the ceiling of each core is the priority of its user)
+
+The interrupt handler is on core 0 (its #[core(0)]): its vector stays there.
+The total checked by checker_task (tag 23) is exact only if no update of the
+other core is lost: without the cross-core part of the irq lock the same test
+gets a smaller total and prints FAIL 23.
+
+
+1. include/config.h: the core of each interrupt and periodic timer
+------------------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 0U }   (LEON3)
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U, 1U, 0U }
+    #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [61] = 0U }   (Zynq)
+
+Indexed by vector and by timer id. A handler bound to an interrupt gives
+its core to the vector; a timer is on the core of the task or handler it
+sends to (step 8). Written for every application with interrupts or
+timers, also when every value is 0.

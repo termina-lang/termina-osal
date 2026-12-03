@@ -5,7 +5,7 @@
 // system_except handler must still run (DONE 9). Core 1 stays spinning on the
 // lock, which is never released, so it never logs again (no FAIL 999).
 //
-// Step: quiesce. The cores are added by the patches (smp_patch/changes.txt):
+// Step: quiesce. The cores (#[core(n)] below):
 //   faulty_task  core 0
 //   waiter_task  core 1
 //
@@ -28,6 +28,7 @@ emitter faulty_timer : PeriodicTimer = {
 
 channel go_channel : MsgQueue<u32; 1>;
 
+#[core(0)]
 handler toucher_handler : CToucher = {
     slots_port <-> slots,
     irq_in <- irq_10
@@ -39,6 +40,7 @@ handler fault_handler : CFault = {
 };
 
 #[priority(10)]
+#[core(0)]
 task faulty_task : CFaulty = {
     rounds = 0,
     slots_port <-> slots,
@@ -47,6 +49,7 @@ task faulty_task : CFaulty = {
 };
 
 #[priority(20)]
+#[core(1)]
 task waiter_task : CWaiter = {
     steps = 0,
     slots_port <-> slots,

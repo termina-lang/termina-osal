@@ -1,0 +1,18 @@
+smp_fatal: what generated-expected adds
+=======================================
+
+The changes are those of smp_except (see its changes.txt): the core of each
+task, the number of cores and of irq locks, and TERMINA_CORES:=2. Nothing else:
+what changes from one case to the next is TEST_FATAL_CASE (see ../run.sh),
+which common/test_support.c reads.
+
+
+1. include/config.h: the core of each interrupt and periodic timer
+------------------------------------------------------------------
+
+    #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U }
+
+Indexed by vector and by timer id. A handler bound to an interrupt gives
+its core to the vector; a timer is on the core of the task or handler it
+sends to (step 8). Written for every application with interrupts or
+timers, also when every value is 0.

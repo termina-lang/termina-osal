@@ -7,7 +7,7 @@
 // tick_core_1_handler and tick_core_0_handler check that their timers expire
 // on the core of the timer.
 //
-// Cores: the patches add them to config.h (tasks, interrupts and timers).
+// Cores: #[core(n)] on each task and handler, cores: in termina.yaml.
 //
 // Platform: rtems6-zynq7000-pynqz2. The handlers take fpga_0_irq and fpga_1_irq, the
 // vectors that test_raise_irq(0) and (1) raise. The Zynq and LEON3 copies of this file differ only there.
@@ -41,6 +41,7 @@ emitter tick_core_0_timer : PeriodicTimer = {
     period = { tv_sec = 0, tv_usec = 50000 }
 };
 
+#[core(1)]
 handler irq_core_1_handler : CIrqCounter = {
     expected_core = 1,
     core_tag = 62,
@@ -48,6 +49,7 @@ handler irq_core_1_handler : CIrqCounter = {
     irq_in <- fpga_0_irq
 };
 
+#[core(0)]
 handler irq_core_0_handler : CIrqCounter = {
     expected_core = 0,
     core_tag = 63,
@@ -55,12 +57,14 @@ handler irq_core_0_handler : CIrqCounter = {
     irq_in <- fpga_1_irq
 };
 
+#[core(1)]
 handler tick_core_1_handler : CTickChecker = {
     expected_core = 1,
     core_tag = 64,
     timer <- tick_core_1_timer
 };
 
+#[core(0)]
 handler tick_core_0_handler : CTickChecker = {
     expected_core = 0,
     core_tag = 65,
@@ -68,12 +72,14 @@ handler tick_core_0_handler : CTickChecker = {
 };
 
 #[priority(10)]
+#[core(0)]
 task raiser_task : CRaiser = {
     rounds = 0,
     timer <- raise_timer
 };
 
 #[priority(20)]
+#[core(1)]
 task checker_task : CChecker = {
     checked = false,
     core_1_port <-> core_1_counter,

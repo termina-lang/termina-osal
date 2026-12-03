@@ -1,12 +1,12 @@
 // smp_mutex: two counters protected by mutexes, because only tasks use them.
 //   local_res   used only by tasks of core 1: a priority ceiling mutex,
-//               created for core 1 (the patches give its core)
+//               created for core 1 (the core of its users)
 //   shared_res  used from both cores: an MrsP mutex, with one ceiling per
-//               core (the patches change its protocol)
+//               core (its users are on several cores)
 // The add procedure reads, spins and writes back, so a mutex that does not
 // exclude the other core loses updates and the checkers see a wrong total.
 //
-// Step: mutexes. The cores are added by the patches (smp_patch/changes.txt):
+// Step: mutexes. The cores (#[core(n)] below):
 //   local_a_task, local_b_task, local_checker_task     core 1
 //   shared_a_task, shared_checker_task                 core 0
 //   shared_b_task                                      core 1
@@ -28,6 +28,7 @@ emitter local_checker_timer : PeriodicTimer = { period = { tv_sec = 3, tv_usec =
 emitter shared_checker_timer : PeriodicTimer = { period = { tv_sec = 3, tv_usec = 0 } };
 
 #[priority(10)]
+#[core(1)]
 task local_a_task : CAdder = {
     rounds = 0, core = 1, tag = 30, done_id = 1,
     counter_port <-> local_res,
@@ -35,6 +36,7 @@ task local_a_task : CAdder = {
 };
 
 #[priority(20)]
+#[core(1)]
 task local_b_task : CAdder = {
     rounds = 0, core = 1, tag = 31, done_id = 2,
     counter_port <-> local_res,
@@ -42,6 +44,7 @@ task local_b_task : CAdder = {
 };
 
 #[priority(30)]
+#[core(0)]
 task shared_a_task : CAdder = {
     rounds = 0, core = 0, tag = 32, done_id = 3,
     counter_port <-> shared_res,
@@ -49,6 +52,7 @@ task shared_a_task : CAdder = {
 };
 
 #[priority(40)]
+#[core(1)]
 task shared_b_task : CAdder = {
     rounds = 0, core = 1, tag = 33, done_id = 4,
     counter_port <-> shared_res,
@@ -56,6 +60,7 @@ task shared_b_task : CAdder = {
 };
 
 #[priority(50)]
+#[core(1)]
 task local_checker_task : CChecker = {
     checked = false, core = 1, tag_core = 34, tag_total = 35, done_id = 5,
     counter_port <-> local_res,
@@ -63,6 +68,7 @@ task local_checker_task : CChecker = {
 };
 
 #[priority(60)]
+#[core(0)]
 task shared_checker_task : CChecker = {
     checked = false, core = 0, tag_core = 36, tag_total = 37, done_id = 6,
     counter_port <-> shared_res,

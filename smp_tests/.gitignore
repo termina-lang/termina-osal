@@ -1,6 +1,8 @@
-# Build outputs and logs of the tests
-*/termina/*/build/bin/
-*/smp_patch/build/
+# Build outputs and logs of the tests: the build of each run and the
+# transpiler runs of gen.sh (.work), a termina build run by hand in
+# termina/<platform>, and the logs
+*/.work/
+*/termina/*/build/
 */*.log
 
 # Settings of this machine (local.conf.example) and the log of ./test.sh -r

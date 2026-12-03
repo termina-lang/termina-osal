@@ -64,7 +64,7 @@ function_at() {
 # End of the case, from the run log
 check_end() {
     log=$TEST_DIR/run-$PLATFORM-${CPUS}cpu.log
-    bin=$TEST_DIR/smp_patch/build/$PLATFORM/bin/smp_fatal
+    bin=$TEST_DIR/.work/build/$PLATFORM/bin/smp_fatal
     case $PLATFORM$end in
         rtems5*termina)
             grep -qE 'error mode: tt=0x80, trap instruction' "$log" \
