@@ -1,6 +1,6 @@
 // smp_start: how the tasks begin. On each core a lower-priority task is
 // created before a higher-priority one (task ids follow the names), so that
-// only a start in priority order makes the higher one run first.
+// the higher one runs first only if no task runs before all are started.
 //
 // Step: start of the tasks. The cores (#[core(n)] below):
 //   a_low   core 1, priority 30

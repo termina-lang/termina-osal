@@ -49,7 +49,7 @@ Built files never go into these folders: `run.sh` builds in
 | `smp_fatal` | exception end | one build per way of ending (Termina exception, trap, kernel error, stack overflow, fault in the handler, no handler, two cores failing at once, failed initialization, debug stop, exit): the handler runs at most once, the fatal extension gets the expected source and code, and Termina ends the system (the core that failed in `termina__exec__reboot`, the others parked); an exit ends through RTEMS. The debug stop is skipped on Zynq, where it loops with no debugger |
 | `smp_mutex` | mutexes (step 9) | a Ceiling mutex used only on core 1 and an MrsP mutex used from both cores; each counter must reach its exact total |
 | `smp_mutex_ceiling` | mutexes (step 9) | one Ceiling mutex per core: the holder must run at the ceiling and get its priority back; prints the time of a lock/unlock pair (`BENCH`) |
-| `smp_start` | start of the tasks | two tasks per core, the lower priority created first: the first task to begin on each core is its highest priority one (`BENCH 70`: the gap between the first tasks of the cores) |
+| `smp_start` | start of the tasks | two tasks per core, the lower priority created first: the first task to begin on each core is its highest priority one, and the cores begin together (`BENCH 70`: the gap between the first tasks of the cores) |
 | `smp_tasks_4cores` | tasks on cores, 4 cores | the Nexys A7 only: a task on each core passes a sequence through channels from core 0 to core 3, which checks the order; each task checks its core; on cores 1 and 3 a lower priority task created first must still begin after the ring task |
 | `smp_mutex_4cores` | mutexes, 4 cores | the Nexys A7 only: an MrsP mutex with one user on each core (ceilings for 4 schedulers) and a Ceiling mutex created for core 3, which leaves Init on core 3 when it creates the MrsP one; each counter must reach its exact total, and on each core the first holder must run at that core's ceiling (`PASS 40`-`43`) |
 | `smp_except_4cores` | quiesce, 4 cores | the Nexys A7 only: an exception on core 2 while cores 0, 1 and 3 log on their own: none of them may log after the exception (no `FAIL 999`), and at the end GRMON finds core 2 in `termina__exec__reboot` and the other three in `termina__rtems__exec__park` |
@@ -169,7 +169,7 @@ TRACE t=<us since the first trace> c<core> <event> <details>
 | Event | When |
 | --- | --- |
 | `task_init`, `mutex_init`, `irq_lock_init` | each object created, with its core, priority or ceilings |
-| `move_self` | Init moving to a core and back (a Ceiling mutex for core N) |
+| `core_run` | Init running something on a core through its helper (a Ceiling mutex, a timer, a task start), and how long it took |
 | `res_lock`, `res_unlock` | a resource procedure taking and releasing its lock: owner and lock |
 | `irq_lock`, `mutex_lock` | one line per lock/unlock pair, printed after the release: how long the acquisition took |
 | `irq_lock_wait`, `mutex_lock_wait` | the same, when it took longer than `TRACE_WAIT_NS` (10000): another core or a lower priority held it |

@@ -1,5 +1,5 @@
 // smp_mutex_ceiling: Ceiling mutexes on an SMP build, one per core. Init
-// creates each one from the core of its users (move_self).
+// creates each one on the core of its users (through its helper, core.c).
 //   res_0   used only by tasks of core 0 (ceiling 10)
 //   res_1   used only by tasks of core 1 (ceiling 11)
 // On each core a bench task (priority 20 or 21) checks that holding the mutex raises

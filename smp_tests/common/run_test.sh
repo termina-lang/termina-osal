@@ -86,7 +86,7 @@ fi
 # The OSAL functions the trace wraps (see test_support.c). The platforms only
 # append to CFLAGS and LDFLAGS, so the values given here through the
 # environment reach the compiler and the linker.
-TRACE_WRAPS="termina__os__task__init termina__rtems__task__move_self
+TRACE_WRAPS="termina__os__task__init termina__rtems__core__run
              termina__os__mutex__init termina__os__irq_lock__init
              termina__resource__lock termina__resource__unlock
              termina__os__irq_lock termina__os__irq_unlock

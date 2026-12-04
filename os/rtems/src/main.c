@@ -4,11 +4,12 @@
 #include <termina.h>
 #include <termina/shared/exec.h>
 #include <termina/os/rtems/except.h>
-#include <termina/os/rtems/task.h>
+#include <termina/os/rtems/core.h>
 
 #define TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER CONFIGURE_MESSAGE_BUFFERS_FOR_QUEUE
 
-#define CONFIGURE_MAXIMUM_TASKS (TERMINA__APP_CONFIG__TASKS + 1)
+// Init, and on SMP the helper of each core but core 0 (core.c)
+#define CONFIGURE_MAXIMUM_TASKS (TERMINA__APP_CONFIG__TASKS + CORES_NUM)
 #define CONFIGURE_MAXIMUM_MESSAGE_QUEUES (TERMINA__APP_CONFIG__MESSAGE_QUEUES)
 #define CONFIGURE_MAXIMUM_TIMERS (TERMINA__APP_CONFIG__PERIODIC_TIMERS)
 #define CONFIGURE_MAXIMUM_SEMAPHORES (TERMINA__APP_CONFIG__MUTEXES)
@@ -103,18 +104,22 @@ rtems_task Init(rtems_task_argument _ignored) {
 
     (void)_ignored;
 
-    termina__app__init(&status); 
-
 #if defined(RTEMS_SMP)
-    // Always finish on core 0
-    if (termina__error__none == status) {
-        
-        termina__rtems__task__move_self(0U, &status);
-    
-    }
-#endif
+    // Before anything else: from here on each core but core 0 is held by its
+    // helper, which also runs what must be done on that core (core.c). Init
+    // stays on core 0
+    termina__rtems__core__start_helpers(&status);
 
-    // Every task is created: they start now, the highest priority first
+    if (termina__error__none == status)
+#endif
+    {
+
+        termina__app__init(&status);
+
+    }
+
+    // Every task is created: each one is started on its core now, and none
+    // runs until the release below (Init and the helpers hold the cores)
     if (termina__error__none == status) {
 
         termina__app__start(&status);
@@ -129,6 +134,14 @@ rtems_task Init(rtems_task_argument _ignored) {
         termina__exec__reboot();
 
     }
+
+#if defined(RTEMS_SMP)
+    // Every core starts at once with its highest-priority task: the helpers
+    // leave their cores, and core 0 is free once Init deletes itself. On a
+    // failure they are never released: the quiesce parks them, with any
+    // task already started, so no task of the application runs
+    termina__rtems__core__release();
+#endif
 
     rtems_task_delete(RTEMS_SELF);
 

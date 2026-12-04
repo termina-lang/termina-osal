@@ -7,6 +7,7 @@
 #include <termina/shared/periodic_timer.h>
 
 #include <termina/os/rtems/name.h>
+#include <termina/os/rtems/core.h>
 #include <termina/os/rtems/task.h>
 
 #include <rtems.h>
@@ -141,6 +142,54 @@ static void termina__rtems__timer__handler_connection_handler(
 
 }
 
+/**
+ * \brief What creating a timer needs, on the stack of Init: Init waits while
+ *        a helper uses it, so it stays valid.
+ */
+typedef struct {
+
+    rtems_name name;
+
+    termina__shared__periodic_timer_t * timer;
+
+    termina__rtems__periodic_timer_t * rtems_timer;
+
+} termina__rtems__timer__create_args_t;
+
+/**
+ * \brief Creates and arms a timer on the calling core.
+ */
+static void termina__rtems__timer__create(void * const arg,
+                                          termina__error_code_t * const status) {
+
+    const termina__rtems__timer__create_args_t * const args = arg;
+    termina__rtems__periodic_timer_t * const rtems_timer = args->rtems_timer;
+
+    *status = termina__error__none;
+
+    if (rtems_timer_create(args->name, &rtems_timer->rtems_timer_id) != RTEMS_SUCCESSFUL) {
+
+        *status = termina__error__os_failure;
+
+    }
+
+    if (termina__error__none == *status) {
+
+        termina__shared__add_timeval(&rtems_timer->next_time, &args->timer->period);
+
+        // Arm the timer
+        if (rtems_timer_fire_after(rtems_timer->rtems_timer_id,
+                                   get_sleep_time(&rtems_timer->next_time),
+                                   rtems_timer->handler, (void *)args->timer) != RTEMS_SUCCESSFUL) {
+
+            *status = termina__error__timer_arm;
+
+        }
+
+    }
+
+}
+
 void termina__periodic_timer_os__init(const termina__id_t timer_id,
                                        termina__error_code_t * const status) {
 
@@ -166,37 +215,16 @@ void termina__periodic_timer_os__init(const termina__id_t timer_id,
             ntimer_name[3]);
     name = rtems_build_name(ntimer_name[0], ntimer_name[1], ntimer_name[2],
                             ntimer_name[3]);
-    
+
+    termina__rtems__timer__create_args_t args = { name, timer, rtems_timer };
+
 #if defined(RTEMS_SMP)
     // RTEMS ties a timer to the core that creates it: it expires on the tick
-    // of that core. Init stays there, as for mutexes: main.c moves it back
-    // to core 0 at the end.
-    termina__rtems__task__move_self(timer->core, status);
-
-    if (termina__error__none != *status) return;
+    // of that core. So it is created there (core.c)
+    termina__rtems__core__run(timer->core, termina__rtems__timer__create, &args, status);
+#else
+    termina__rtems__timer__create(&args, status);
 #endif
-
-
-    if (rtems_timer_create(name, &rtems_timer->rtems_timer_id) != RTEMS_SUCCESSFUL) {
-
-	*status = termina__error__os_failure;
-
-    }
-
-    if (termina__error__none == *status) {
-
-        termina__shared__add_timeval(&rtems_timer->next_time, &timer->period);
-
-        // Arm the timer
-        if (rtems_timer_fire_after(rtems_timer->rtems_timer_id,
-                                   get_sleep_time(&rtems_timer->next_time),
-                                   rtems_timer->handler, (void *)timer) != RTEMS_SUCCESSFUL) {
-
-            *status = termina__error__timer_arm;
-
-        }
-
-    }
 
     return;
 

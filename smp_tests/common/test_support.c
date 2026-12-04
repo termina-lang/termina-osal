@@ -140,6 +140,7 @@ static void test_out_direct(void);
 #include <termina/shared/task.h>
 #include <termina/os/rtems/except.h>
 #include <termina/os/rtems/exec.h>
+#include <termina/os/rtems/core.h>
 #include <termina/os/rtems/task.h>
 
 #include <stdarg.h>
@@ -155,7 +156,7 @@ static void test_out_direct(void);
 
 typedef enum {
     TEST_TRACE_TASK_INIT,
-    TEST_TRACE_MOVE_SELF,
+    TEST_TRACE_CORE_RUN,
     TEST_TRACE_MUTEX_INIT,
     TEST_TRACE_IRQ_LOCK_INIT,
     TEST_TRACE_RES_LOCK,
@@ -173,7 +174,7 @@ typedef enum {
 } test_trace_event_t;
 
 static const char * const test_trace_name[TEST_TRACE_EVENTS] = {
-    "task_init", "move_self", "mutex_init", "irq_lock_init",
+    "task_init", "core_run", "mutex_init", "irq_lock_init",
     "res_lock", "res_unlock", "irq_lock", "irq_lock_wait",
     "mutex_lock", "mutex_lock_wait", "raise_irq",
     "quiesce", "park", "fatal", "kernel_failure"
@@ -410,10 +411,14 @@ void __real_termina__rtems__except__fatal_extension(rtems_fatal_source source,
                                                     bool always_set_to_false,
                                                     rtems_fatal_code code);
 #if defined(RTEMS_SMP)
-void __wrap_termina__rtems__task__move_self(const termina__core_t core,
-                                            termina__error_code_t * const status);
-void __real_termina__rtems__task__move_self(const termina__core_t core,
-                                            termina__error_code_t * const status);
+void __wrap_termina__rtems__core__run(const termina__core_t core,
+                                      const termina__rtems__core__fn_t fn,
+                                      void * const arg,
+                                      termina__error_code_t * const status);
+void __real_termina__rtems__core__run(const termina__core_t core,
+                                      const termina__rtems__core__fn_t fn,
+                                      void * const arg,
+                                      termina__error_code_t * const status);
 _Noreturn void __wrap_termina__rtems__exec__park(void);
 _Noreturn void __real_termina__rtems__exec__park(void);
 #endif
@@ -581,12 +586,15 @@ void __wrap_termina__rtems__except__fatal_extension(rtems_fatal_source source,
 
 #if defined(RTEMS_SMP)
 
-void __wrap_termina__rtems__task__move_self(const termina__core_t core,
-                                            termina__error_code_t * const status) {
-    test_trace(TEST_TRACE_MOVE_SELF, 0U, "to core %u", (unsigned)core);
-    __real_termina__rtems__task__move_self(core, status);
-    test_trace(TEST_TRACE_MOVE_SELF, 0U, "now on core %u -> %s",
-               (unsigned)rtems_scheduler_get_processor(), test_trace_status(*status));
+void __wrap_termina__rtems__core__run(const termina__core_t core,
+                                      const termina__rtems__core__fn_t fn,
+                                      void * const arg,
+                                      termina__error_code_t * const status) {
+    const rtems_counter_ticks start = rtems_counter_read();
+    __real_termina__rtems__core__run(core, fn, arg, status);
+    const uint32_t ns = test_trace_ns(start, rtems_counter_read());
+    test_trace(TEST_TRACE_CORE_RUN, ns, "on core %u, %u ns -> %s", (unsigned)core,
+               (unsigned)ns, test_trace_status(*status));
 }
 
 _Noreturn void __wrap_termina__rtems__exec__park(void) {

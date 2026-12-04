@@ -4,11 +4,11 @@
 #include <termina/shared/task.h>
 
 #include <termina/os/rtems/name.h>
+#include <termina/os/rtems/core.h>
 #include <termina/os/rtems/task.h>
 
 #include <rtems.h>
 
-#include <stdbool.h>
 
 typedef struct {
 
@@ -56,46 +56,6 @@ static rtems_task termina__rtems__task__entry (rtems_task_argument arg) {
     return;
 
 }
-
-#if defined(RTEMS_SMP)
-
-void termina__rtems__task__move_self(const termina__core_t core,
-                                     termina__error_code_t * const status) {
-
-    rtems_id scheduler_id;
-    rtems_task_priority priority;
-
-    *status = termina__error__none;
-    
-    // Only change if the target core differs from the current one
-    if (rtems_scheduler_get_processor() != core) {
-        
-        // The priority is kept: RTEMS_CURRENT_PRIORITY only reads it. The task
-        // moves before rtems_task_set_scheduler returns, so it continues on core.
-        if (rtems_scheduler_ident_by_processor(core, &scheduler_id) != RTEMS_SUCCESSFUL) {
-
-            *status = termina__error__os_failure;
-
-        } else if (rtems_task_set_priority(RTEMS_SELF, RTEMS_CURRENT_PRIORITY, &priority)
-                != RTEMS_SUCCESSFUL) {
-
-            *status = termina__error__os_failure;
-
-        } else if (rtems_task_set_scheduler(RTEMS_SELF, scheduler_id, priority)
-                != RTEMS_SUCCESSFUL) {
-
-            *status = termina__error__os_failure;
-
-        } else if (rtems_scheduler_get_processor() != core) {
-
-            *status = termina__error__os_failure;
-
-        }
-    }
-
-}
-
-#endif
 
 void termina__os__task__init(const termina__id_t task_id,
                              termina__error_code_t * const status) {
@@ -168,43 +128,39 @@ static void termina__rtems__task__start(const termina__id_t task_id,
 
 }
 
+/**
+ * \brief Starts a task on the calling core, its own: no inter-processor
+ *        interrupt, and the task does not run yet, since the helper of the
+ *        core (or Init on core 0) holds it at the highest priority (core.c).
+ */
+static void termina__rtems__task__start_on_core(void * const arg,
+                                                termina__error_code_t * const status) {
+
+    *status = termina__error__none;
+
+    termina__rtems__task__start(*(const termina__id_t *)arg, status);
+
+}
+
 void termina__os__task__start_all(termina__error_code_t * const status) {
 
     *status = termina__error__none;
 
 #if (TERMINA__APP_CONFIG__TASKS > 0)
 
-    bool checked[TERMINA__SHARED__TASK_TABLE_SIZE] = { false };
-    // Every element is written below, before it is read
-    termina__id_t order[TERMINA__SHARED__TASK_TABLE_SIZE];
+    // Nothing runs before Init ends, so the order does not decide which task
+    // runs first on a core: its scheduler takes the highest priority. By
+    // identifier, so that the tasks of the same priority begin in that order
+    for (termina__id_t task_id = 0U;
+         (task_id < TERMINA__APP_CONFIG__TASKS) && (termina__error__none == *status);
+         task_id = task_id + 1U) {
 
-    // The order first, so that the starts below follow each other with
-    // nothing in between. The highest priority first (1 is the highest): on
-    // each core, the first task to run is its most urgent one. Tasks of the
-    // same priority keep the order of their identifiers.
-    for (termina__id_t n = 0U; n < TERMINA__APP_CONFIG__TASKS; n = n + 1U) {
-
-        termina__id_t next = TERMINA__ID__INVALID;
-
-        for (termina__id_t i = 0U; i < TERMINA__APP_CONFIG__TASKS; i = i + 1U) {
-            if ((!checked[i])
-                && ((TERMINA__ID__INVALID == next)
-                    || (termina__shared__task__get_priority(i)
-                        < termina__shared__task__get_priority(next)))) {
-                next = i;
-            }
-        }
-
-        checked[next] = true;
-        order[n] = next;
-
-    }
-
-    for (termina__id_t n = 0U;
-         (n < TERMINA__APP_CONFIG__TASKS) && (termina__error__none == *status);
-         n = n + 1U) {
-
-        termina__rtems__task__start(order[n], status);
+#if defined(RTEMS_SMP)
+        termina__rtems__core__run(termina__shared__task__get_task(task_id)->core,
+                                  termina__rtems__task__start_on_core, &task_id, status);
+#else
+        termina__rtems__task__start_on_core(&task_id, status);
+#endif
 
     }
 

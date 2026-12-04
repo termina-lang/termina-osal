@@ -39,9 +39,9 @@ void termina__task__init(const termina__id_t task_id,
 
 /**
  * \brief Starts every task that termina__app__init created, the way the
- *        operating system needs (termina__os__task__start_all). On RTEMS the
- *        highest priority starts first, so that the first task to run on each
- *        core is its most urgent one.
+ *        operating system needs (termina__os__task__start_all). On RTEMS
+ *        none runs until every task is started: then every core begins at
+ *        once with its most urgent task.
  *
  * The main function of every operating system calls it once, right after
  * termina__app__init succeeds. On FreeRTOS it does not return when the tasks
