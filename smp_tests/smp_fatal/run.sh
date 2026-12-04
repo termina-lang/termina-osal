@@ -1,8 +1,7 @@
 #!/bin/sh
 # ./run.sh [-debug] [<platform> [<case>...]]  Builds smp_fatal once per case,
 # always with the trace (so -debug changes nothing), and checks how the system
-# ends. Without a platform: every platform below. CPUS=1 for a
-# single-core copy of the test.
+# ends. Without a platform: every platform below.
 #
 # What is checked in each case:
 #   - the handler ran as the case expects, never twice (PASS 52);
@@ -13,7 +12,7 @@
 #     termina__rtems__exec__park, and What_happened is empty; on Zynq the reset
 #     stops QEMU and the BSP prints no fatal cause. An exit ends through RTEMS.
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)
-PLATFORMS="rtems5-leon3sf-nexysa7 rtems6-zynq7000-pynqz2"
+PLATFORMS="rtems5-leon3sfmp-nexysa7_2c rtems6-zynq7000-pynqz2_2c"
 CPUS=${CPUS:-2}
 SECONDS=5
 TRACE=1

@@ -5,9 +5,9 @@ generated-expected/<platform> is the output of today's transpiler
 (generated-current/<platform>) with the changes below. Only the LEON3
 platform: 4 cores only exist on the Nexys A7.
 
-    include/config.h                  changes 1, 2, 3 and 6
-    main.c                            change 4
-    Makefile                          change 5
+    include/config.h                  changes 1, 2 and 5
+    main.c                            change 3
+    Makefile                          change 4
 
 The application: a task on each of 4 cores chained by channels (ring_0 ..
 ring_3 on cores 0 .. 3), and on cores 1 and 3 a lower priority idle task
@@ -25,32 +25,31 @@ created first.
     #define ring_3__core 3
 
 
-2. include/config.h: the number of cores
-----------------------------------------
-
-    #define TERMINA__APP_CONFIG__CORES 4
-
-
-3. include/config.h: the number of irq locks
+2. include/config.h: the number of irq locks
 --------------------------------------------
 
     #define TERMINA__APP_CONFIG__IRQ_LOCKS 0
 
 
-4. main.c: termina__task__init takes the core
+3. main.c: termina__task__init takes the core
 ---------------------------------------------
 
 In termina__app__init_tasks, every call gets <task>__core as the argument
 just before status.
 
 
-5. Makefile: the number of cores for the platform
--------------------------------------------------
+4. Makefile: the platform
+-------------------------
 
-    TERMINA_CORES:=4
+    PLATFORM:=rtems5-leon3sfmp-nexysa7_4c
+
+The platform of the bitstream with 4 cores: it gives the number of cores
+(CORES_NUM of its platform.h) and links the SMP board support package.
+Today's transpiler does not know it: gen.sh transpiles for
+rtems5-leon3sf-nexysa7 in its place (common/transpiler-platforms).
 
 
-6. include/config.h: the core of each interrupt and periodic timer
+5. include/config.h: the core of each interrupt and periodic timer
 ------------------------------------------------------------------
 
     #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 1U, 3U, 0U }

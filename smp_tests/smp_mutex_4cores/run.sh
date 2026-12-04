@@ -1,6 +1,6 @@
 #!/bin/sh
 # BOARD=1 ./run.sh [-debug]  Builds
-# generated-expected/rtems5-leon3sf-nexysa7 (4 cores) against this OSAL, runs it on
+# generated-expected/rtems5-leon3sfmp-nexysa7_4c (4 cores) against this OSAL, runs it on
 # the Nexys A7 through GRMON and checks expected.txt. 4 cores only exist on the
 # board (TSIM runs at most 2, QEMU's Zynq 2), so without BOARD=1 the test is
 # skipped.
@@ -15,7 +15,7 @@ if [ -z "${BOARD:-}" ]; then
     exit 0
 fi
 TRACE=${TRACE:-}
-PLATFORM=rtems5-leon3sf-nexysa7
+PLATFORM=rtems5-leon3sfmp-nexysa7_4c
 CPUS=4
 # Real time on the board, with the memory calibration and the load
 SECONDS=30

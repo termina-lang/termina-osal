@@ -4,6 +4,9 @@
 /* Application configuration options */
 #include "config.h"
 
+/* Configuration of the platform: its number of cores (CORES_NUM) */
+#include "platform.h"
+
 /* termina common types */
 #include <termina/types.h>
 

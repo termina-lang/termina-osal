@@ -31,14 +31,12 @@
 #define CONFIGURE_INITIAL_EXTENSIONS \
     { .fatal = termina__rtems__except__fatal_extension }
 
-// The number of cores comes from config.h (checked in
-// shared/include/termina/shared/task.h). RTEMS_SMP comes from the board
-// support package, which the platform chooses from TERMINA_CORES of the
-// Makefile.
-#if defined(TERMINA__APP_CONFIG__CORES)
-#if (TERMINA__APP_CONFIG__CORES > 1U) && !defined(RTEMS_SMP)
+// The number of cores is the one of the platform, CORES_NUM of its platform.h
+// (checked in shared/include/termina/shared/task.h). RTEMS_SMP comes from the
+// board support package the platform links, which must be the SMP one when
+// the platform has more than one core.
+#if (CORES_NUM > 1U) && !defined(RTEMS_SMP)
 #error "More than one core requires an RTEMS kernel built with SMP"
-#endif
 #endif
 
 #if defined(RTEMS_SMP)
@@ -47,7 +45,7 @@
 // only its own processor. Scheduler n always owns processor n, and every
 // processor is mandatory, so RTEMS stops at boot with
 // SMP_FATAL_MANDATORY_PROCESSOR_NOT_PRESENT when one is missing.
-#define CONFIGURE_MAXIMUM_PROCESSORS TERMINA__APP_CONFIG__CORES
+#define CONFIGURE_MAXIMUM_PROCESSORS CORES_NUM
 
 #define CONFIGURE_SCHEDULER_PRIORITY_SMP
 
@@ -65,21 +63,21 @@
     RTEMS_SCHEDULER_ASSIGN(n, RTEMS_SCHEDULER_ASSIGN_PROCESSOR_MANDATORY),
 
 // The cores of the application, one line per supported count
-#if (TERMINA__APP_CONFIG__CORES == 1U)
+#if (CORES_NUM == 1U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0)
-#elif (TERMINA__APP_CONFIG__CORES == 2U)
+#elif (CORES_NUM == 2U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1)
-#elif (TERMINA__APP_CONFIG__CORES == 3U)
+#elif (CORES_NUM == 3U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2)
-#elif (TERMINA__APP_CONFIG__CORES == 4U)
+#elif (CORES_NUM == 4U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3)
-#elif (TERMINA__APP_CONFIG__CORES == 5U)
+#elif (CORES_NUM == 5U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4)
-#elif (TERMINA__APP_CONFIG__CORES == 6U)
+#elif (CORES_NUM == 6U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4) X(5)
-#elif (TERMINA__APP_CONFIG__CORES == 7U)
+#elif (CORES_NUM == 7U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6)
-#elif (TERMINA__APP_CONFIG__CORES == 8U)
+#elif (CORES_NUM == 8U)
 #define TERMINA__RTEMS__FOR_EACH_CORE(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(7)
 #else
 #error "The RTEMS back-end supports up to 8 cores"

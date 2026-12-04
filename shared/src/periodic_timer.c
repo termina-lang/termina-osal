@@ -33,7 +33,7 @@ void termina__periodic_timer__init(const termina__id_t timer_id,
         timer->period = *period;
         timer->core = termina__shared__periodic_timer_cores[timer_id];
 
-        if (TERMINA__APP_CONFIG__CORES <= timer->core) {
+        if (CORES_NUM <= timer->core) {
 
             *status = termina__error__invalid_id;
 

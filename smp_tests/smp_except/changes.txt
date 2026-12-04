@@ -6,9 +6,9 @@ generated-expected/<platform> is the output of today's transpiler
 platform. Step 6 (quiesce) adds nothing to the transpiler output: generated-expected only
 carries what steps 3 to 5 need, for an application with tasks on 2 cores.
 
-    include/config.h                  changes 1, 2, 3 and 6
-    main.c                            change 4
-    Makefile                          change 5
+    include/config.h                  changes 1, 2 and 5
+    main.c                            change 3
+    Makefile                          change 4
 
 The application: faulty_task on core 0 starts heartbeat_task on core 1 through
 go_channel, and two periods later raises EArrayIndexOutOfBounds. heartbeat_task
@@ -26,32 +26,32 @@ fails with FAIL 999 on both platforms.
     #define heartbeat_task__core 1
 
 
-2. include/config.h: the number of cores (step 4)
--------------------------------------------------
-
-    #define TERMINA__APP_CONFIG__CORES 2
-
-
-3. include/config.h: the number of irq locks (step 3)
+2. include/config.h: the number of irq locks (step 3)
 -----------------------------------------------------
 
     #define TERMINA__APP_CONFIG__IRQ_LOCKS 0
 
 
-4. main.c: termina__task__init takes the core (step 5)
+3. main.c: termina__task__init takes the core (step 5)
 ------------------------------------------------------
 
 <task>__core as the argument just before status, in every call of
 termina__app__init_tasks.
 
 
-5. Makefile: the number of cores for the platform (step 4)
-----------------------------------------------------------
+4. Makefile: the platform
+-------------------------
 
-    TERMINA_CORES:=2
+    PLATFORM:=rtems5-leon3sfmp-nexysa7_2c     (LEON3)
+    PLATFORM:=rtems6-zynq7000-pynqz2_2c       (Zynq)
+
+The platform of the test, with its 2 cores in the name: it gives the number of
+cores (CORES_NUM of its platform.h) and links the SMP board support package.
+Today's transpiler knows neither: gen.sh transpiles for rtems5-leon3sf-nexysa7
+and rtems6-zynq7000-pynqz2 in their place (common/transpiler-platforms).
 
 
-6. include/config.h: the core of each interrupt and periodic timer
+5. include/config.h: the core of each interrupt and periodic timer
 ------------------------------------------------------------------
 
     #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U }

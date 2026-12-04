@@ -28,8 +28,7 @@ The application: projects/icusw_demo on two cores with more PUS services
    are downlink_timer, end_timer, ground_timer and hk_timer, all on core 1,
    the core of their tasks.
 
-3. include/config.h: the number of cores and the irq lock
-    #define TERMINA__APP_CONFIG__CORES 2
+3. include/config.h: the irq lock
     #define tc_pool__irq_lock_id 0
     #define TERMINA__APP_CONFIG__IRQ_LOCKS 1
    tc_pool is shared by the receiver (a handler) and manager_task.
@@ -52,4 +51,10 @@ The application: projects/icusw_demo on two cores with more PUS services
    (termina__app__init_irq_locks, after the mutexes) and tc_pool gets its
    lock id in termina__app__enable_protection.
 
-6. Makefile: TERMINA_CORES:=2
+6. Makefile: PLATFORM:=rtems5-leon3sfmp-nexysa7_2c (LEON3) and
+   PLATFORM:=rtems6-zynq7000-pynqz2_2c (Zynq)
+   The platform of the test, with its 2 cores in the name: it gives the number
+   of cores (CORES_NUM of its platform.h) and links the SMP board support
+   package. Today's transpiler knows neither: gen.sh transpiles for
+   rtems5-leon3sf-nexysa7 and rtems6-zynq7000-pynqz2 in their place
+   (common/transpiler-platforms).

@@ -12,8 +12,7 @@ of smp_icusw (see its changes.txt) with these values:
     #define ground_checker__mutex_core 2
     #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 0U }
     #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 2U, 2U, 3U, 1U }
-    #define TERMINA__APP_CONFIG__CORES 4
-    TERMINA_CORES:=4
+    PLATFORM:=rtems5-leon3sfmp-nexysa7_4c   (Makefile)
 
 The timers are downlink_timer (core 2, downlink_task), end_timer and
 ground_timer (core 3: verdict_task and ground_task) and hk_timer (core 1). The MrsP mutexes get a ceiling

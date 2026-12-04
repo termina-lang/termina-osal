@@ -1,0 +1,11 @@
+name: smp_irq_lock_2cores
+platform: rtems5-leon3sfmp-nexysa7_2c
+builder: make
+output-folder: build
+source-modules: src
+
+enable-system-port: true
+
+platform-flags:
+  rtems5-leon3sfmp-nexysa7_2c:
+    enable-irq-10: true

@@ -1,0 +1,7 @@
+name: smp_except_4cores
+platform: rtems5-leon3sfmp-nexysa7_4c
+builder: make
+output-folder: build
+source-modules: src
+
+enable-system-except: true

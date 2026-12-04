@@ -7,9 +7,12 @@
 # after each run it comes back to the menu. With <test> (a name or a number)
 # it runs them once and exits.
 #
-#   -nx7    only the LEON3 build (rtems5-leon3sf-nexysa7)
-#   -pyn    only the Zynq build (rtems6-zynq7000-pynqz2)
-#   -b      LEON3 on the Nexys A7 through GRMON instead of TSIM
+#   -nx7    only the LEON3 build (rtems5-leon3sf-nexysa7 or
+#           rtems5-leon3sfmp-nexysa7_<n>c: the one of the test's cores)
+#   -pyn    only the Zynq build (rtems6-zynq7000-pynqz2_2c)
+#   -b      LEON3 on the Nexys A7 through GRMON instead of TSIM. Before each
+#           test it loads the bitstream of the test's platform if the board
+#           has another one (see BOARD_DESIGNS in local.conf.example)
 #   -p      print what each line of the output means, plus notes of key
 #           moments (PRINT=1)
 #   -t      trace of the OSAL paths (run.sh -debug)
@@ -22,7 +25,8 @@
 #           stepping meets no printing code (turns -p and -t off; a run is
 #           not checked)
 #   -s <s>  run time in seconds (default: the test's own)
-#   -r      reprogram the board over JTAG first (a hard reset; local.conf)
+#   -r      reprogram the board over JTAG first (a hard reset; local.conf),
+#           also when it already has the right bitstream
 #   -R      on a board error, reprogram the board and run the test again
 #   -a      all the tests, no question
 #   -l      list the tests and exit
@@ -32,11 +36,12 @@
 # (s bpd = -b -p -d): see the settings line of the menu.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-NX7=rtems5-leon3sf-nexysa7
-PYN=rtems6-zynq7000-pynqz2
+# The platform keys of -nx7 and -pyn: a test has one platform of each
+NX7=nx7
+PYN=pyn
 
 usage() {
-    sed -n '2,32s/^# \{0,1\}//p' "$0"
+    sed -n '2,36s/^# \{0,1\}//p' "$0"
     exit "${1:-2}"
 }
 
@@ -84,12 +89,28 @@ feature_of() {
     sed -n "s/^| \`$1\` | \([^|]*\) |.*/\1/p" "$HERE/README.md" | head -1
 }
 
+# Short name of a platform: nx7 or pyn, plus the _<n>c of its name if it has
+# one (nx7, nx7_2c, nx7_4c, pyn_2c)
 short() {
     case $1 in
-        "$NX7") printf 'nx7' ;;
-        "$PYN") printf 'pyn' ;;
+        *-nexysa7_*c) printf 'nx7_%s' "${1##*_}" ;;
+        *-nexysa7) printf 'nx7' ;;
+        *-pynqz2_*c) printf 'pyn_%s' "${1##*_}" ;;
+        *-pynqz2) printf 'pyn' ;;
+        "$NX7"|"$PYN") printf '%s' "$1" ;;
         *) printf '%s' "$1" ;;
     esac
+}
+
+# The platform of test $1 that key $2 (nx7, pyn) selects, empty when none
+platform_of() {
+    local q
+    for q in $(platforms_of "$1"); do
+        case $2:$q in
+            nx7:*-nexysa7|nx7:*-nexysa7_*|pyn:*-pynqz2|pyn:*-pynqz2_*) printf '%s' "$q"; return 0 ;;
+        esac
+    done
+    return 1
 }
 
 list_tests() {
@@ -188,22 +209,56 @@ apply_settings() {
 
 # ---------------------------------------------------------------- the board
 
+# The design (bitstream) a Nexys A7 platform needs: its name without the OS
+# (rtems5-leon3sfmp-nexysa7_2c -> leon3sfmp-nexysa7_2c), or the design that
+# BOARD_DESIGNS of local.conf gives it ("<bitstream>=<design> ...")
+design_of() {
+    local bit=${1#*-} pair designs
+    designs=$( [ -f "$HERE/local.conf" ] && . "$HERE/local.conf" && printf '%s' "${BOARD_DESIGNS:-}")
+    for pair in $designs; do
+        [ "${pair%%=*}" = "$bit" ] && { printf '%s' "${pair#*=}"; return 0; }
+    done
+    printf '%s' "$bit"
+}
+
+# The design the board has, as the last reprogram from here left it (empty:
+# unknown, for instance after a power cycle)
+BOARD_STATE=$HERE/.board_design
+loaded_design() {
+    [ -f "$BOARD_STATE" ] && cat "$BOARD_STATE"
+    return 0
+}
+
+# Before a board run of test $1: loads the design of its Nexys A7 platform
+# when the board has another one or an unknown one
+ensure_design() {
+    local p design
+    [ -n "$BOARD" ] || return 0
+    p=$(platform_of "$1" "$NX7") || return 0
+    design=$(design_of "$p")
+    [ "$(loaded_design)" = "$design" ] && return 0
+    reprogram "$design"
+}
+
+# Programs design $1 into the FPGA over JTAG (a hard reset)
 reprogram() {
-    local conf=$HERE/local.conf
+    local conf=$HERE/local.conf design=$1
     if [ ! -f "$conf" ]; then
-        echo "reprogramming needs $conf with BOARD_PROG_DIR, BOARD_DESIGN and VIVADO_SETTINGS (see local.conf.example)"
+        echo "reprogramming needs $conf with BOARD_PROG_DIR and VIVADO_SETTINGS (see local.conf.example)"
         return 1
     fi
     # shellcheck source=/dev/null
     . "$conf"
-    echo "[board] reprogramming the FPGA over JTAG with $BOARD_DESIGN"
+    rm -f "$BOARD_STATE"
+    echo "[board] reprogramming the FPGA over JTAG with $design"
     (cd "$BOARD_PROG_DIR" && VIVADO_SETTINGS=$VIVADO_SETTINGS \
-        bash ./prog.sh -c JTAG -p "$BOARD_DESIGN" < /dev/null > "$HERE/reprogram.log" 2>&1) \
+        bash ./prog.sh -c JTAG -p "$design" < /dev/null > "$HERE/reprogram.log" 2>&1) \
         || { echo "[board] prog.sh failed (log: $HERE/reprogram.log)"; return 1; }
     grep -q 'End of startup status: HIGH' "$HERE/reprogram.log" \
         || { echo "[board] the FPGA did not start (log: $HERE/reprogram.log)"; return 1; }
     # Vivado's hardware server keeps the cable for a moment after it exits
     sleep 5
+    printf '%s\n' "$design" > "$BOARD_STATE"
     echo "[board] reprogrammed"
 }
 
@@ -212,10 +267,16 @@ reprogram() {
 debug_test() {
     local t=$1 n TEST_DIR PLATFORM CPUS TEST_CFLAGS TEST_LDFLAGS trace=$TRACE
     TEST_DIR=$HERE/$t
-    PLATFORM=${ONLY:-$(platforms_of "$t" | awk '{print $1}')}
-    platforms_of "$t" | grep -qw "$PLATFORM" || { echo "$t has no $PLATFORM build"; return 1; }
+    if [ -n "$ONLY" ]; then
+        PLATFORM=$(platform_of "$t" "$ONLY") || { echo "$t has no $ONLY build"; return 1; }
+    else
+        PLATFORM=$(platforms_of "$t" | awk '{print $1}')
+    fi
+    # The processors of the test's run.sh, or else the cores of the platform
     CPUS=$(sed -n 's/^CPUS=\${CPUS:-\([0-9]*\)}$/\1/p; s/^CPUS=\([0-9]*\)$/\1/p' "$TEST_DIR/run.sh" | head -1)
-    CPUS=${CPUS:-2}
+    [ -n "$CPUS" ] || CPUS=$(sed -n 's/^#define CORES_NUM \([0-9]*\)U.*/\1/p' \
+        "$HERE/../platform/$PLATFORM/include/platform.h")
+    ensure_design "$t" || return 1
     # The same build as its run.sh
     TEST_CFLAGS=$(sed -n 's/^TEST_CFLAGS="\(.*\)"/\1/p' "$TEST_DIR/run.sh")
     TEST_LDFLAGS=$(sed -n 's/^TEST_LDFLAGS="\(.*\)"/\1/p' "$TEST_DIR/run.sh")
@@ -249,11 +310,16 @@ run_one() {
         done
     fi
     out=$(mktemp)
+    if ! ensure_design "$t"; then
+        RESULTS+=("FAILED   $t $label (the board could not be reprogrammed)")
+        rm -f "$out"
+        return
+    fi
     BOARD=$BOARD PRINT=$PRINT MUTE=$MUTE PROFILE=$PROFILE TEST_SECONDS=$TEST_SECONDS \
         "$HERE/$t/run.sh" ${TRACE:+-debug} ${p:+"$p"} 2>&1 | tee "$out"
     status=${PIPESTATUS[0]}
     if [ -n "$RETRY" ] && grep -q '\[board error\]' "$out"; then
-        reprogram && {
+        reprogram "$(design_of "$(platform_of "$t" "$NX7")")" && {
             BOARD=$BOARD PRINT=$PRINT MUTE=$MUTE PROFILE=$PROFILE TEST_SECONDS=$TEST_SECONDS \
                 "$HERE/$t/run.sh" ${TRACE:+-debug} ${p:+"$p"} 2>&1 | tee "$out"
             status=${PIPESTATUS[0]}
@@ -273,9 +339,10 @@ run_one() {
 
 # Runs (or debugs) $SELECTED with the current settings; false if one failed
 run_selected() {
-    local t
+    local t p
     if [ -n "$REPROG" ]; then
-        reprogram || return 1
+        # The design of the first test (the next ones load theirs if needed)
+        reprogram "$(design_of "$(platform_of "${SELECTED[0]}" "$NX7")")" || return 1
         # Once: a hard reset before this run only
         REPROG=
     fi
@@ -288,8 +355,8 @@ run_selected() {
     for t in "${SELECTED[@]}"; do
         echo "################ $t"
         if [ -n "$ONLY" ]; then
-            if platforms_of "$t" | grep -qw "$ONLY"; then
-                run_one "$t" "$ONLY"
+            if p=$(platform_of "$t" "$ONLY"); then
+                run_one "$t" "$p"
             else
                 echo "[$t] no $ONLY build"
                 RESULTS+=("SKIPPED  $t (no $(short "$ONLY") build)")

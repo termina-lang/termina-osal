@@ -5,8 +5,9 @@
 # each test, once per platform, with:
 #
 #   TEST_DIR   folder of the test
-#   PLATFORM   OSAL platform to build for (e.g. rtems5-leon3sf-nexysa7)
-#   CPUS       processors simulated by TSIM or QEMU
+#   PLATFORM   OSAL platform to build for (e.g. rtems5-leon3sfmp-nexysa7_2c)
+#   CPUS       processors simulated by TSIM or QEMU (default: the cores of
+#              the platform, CORES_NUM of its platform.h)
 #   SECONDS    run time: simulated on TSIM, real on QEMU and posix-gcc
 #   TEST_SECONDS  overrides SECONDS (./test.sh -s)
 #   EXPECTED   file of expected lines, in TEST_DIR (default expected.txt)
@@ -47,9 +48,9 @@
 # TEST_DIR/$EXPECTED; its BENCH lines are printed, not checked. Build and run
 # logs go to TEST_DIR/build-<platform>.log and TEST_DIR/run-<platform>-<CPUS>cpu.log.
 #
-# The number of cores the application is built for is not set here: the
-# generated Makefile (generated-expected) sets TERMINA_CORES, as the transpiler will. So
-# CPUS may differ from it, to check what happens when a core is missing.
+# The number of cores the application is built for is the one of its platform
+# (CORES_NUM of platform/<platform>/include/platform.h), not set here. CPUS may
+# differ from it, to check what happens when a core is missing.
 #
 # Simulators, overridable with these variables:
 #   TSIM         tsim-leon3, for the rtems5-* platforms. It may carry a
@@ -57,8 +58,8 @@
 #   QEMU         /opt/qemu/bin/qemu-system-arm, for the rtems6-* platforms
 #                (QEMU 9.1 or later: older ones emulate one Zynq core only)
 #   RTEMS6_BSP_BASE  xilinx_zynq_a9_qemu, the board support package QEMU runs
-#                    instead of the one of the board (_smp is added when
-#                    TERMINA_CORES > 1)
+#                    instead of the one of the board (_smp is added: the
+#                    platform has two cores)
 
 set -eu
 
@@ -70,6 +71,9 @@ TSIM=${TSIM:-tsim-leon3}
 QEMU=${QEMU:-/opt/qemu/bin/qemu-system-arm}
 RTEMS6_BSP_BASE=${RTEMS6_BSP_BASE:-xilinx_zynq_a9_qemu}
 EXPECTED=${EXPECTED:-expected.txt}
+# The cores of the platform, unless the test asks for other processors
+CPUS=${CPUS:-$(sed -n 's/^#define CORES_NUM \([0-9]*\)U.*/\1/p' \
+    "$OSAL_DIR/platform/$PLATFORM/include/platform.h")}
 TRACE=${TRACE:-}
 PRINT=${PRINT:-}
 MUTE=${MUTE:-}

@@ -1,0 +1,7 @@
+name: smp_fatal
+platform: rtems5-leon3sfmp-nexysa7_2c
+builder: make
+output-folder: build
+source-modules: src
+
+enable-system-except: true

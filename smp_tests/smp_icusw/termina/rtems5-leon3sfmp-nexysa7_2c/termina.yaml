@@ -1,0 +1,9 @@
+name: smp_icusw
+platform: rtems5-leon3sfmp-nexysa7_2c
+builder: make
+output-folder: build
+source-modules: src
+
+platform-flags:
+  rtems5-leon3sfmp-nexysa7_2c:
+    enable-irq-10: true

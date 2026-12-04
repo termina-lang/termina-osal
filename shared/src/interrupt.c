@@ -31,7 +31,7 @@ void termina__interrupt__init(const termina__id_t interrupt_id,
         interrupt->connection = *connection;
         interrupt->core = termina__shared__interrupt_cores[interrupt_id];
 
-        if (TERMINA__APP_CONFIG__CORES <= interrupt->core) {
+        if (CORES_NUM <= interrupt->core) {
 
             *status = termina__error__invalid_id;
 

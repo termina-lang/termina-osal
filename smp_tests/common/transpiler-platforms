@@ -1,0 +1,10 @@
+# Platforms the installed transpiler does not know yet, and the one gen.sh
+# gives it in their place, only in the copy it transpiles (termina.yaml).
+# The generated Makefile then names the old platform: gen.sh diff shows the
+# new name as one more line the transpiler must learn. Delete a line once the
+# transpiler knows its platform.
+#
+# <platform of the test>       <platform the transpiler knows>
+rtems5-leon3sfmp-nexysa7_2c    rtems5-leon3sf-nexysa7
+rtems5-leon3sfmp-nexysa7_4c    rtems5-leon3sf-nexysa7
+rtems6-zynq7000-pynqz2_2c      rtems6-zynq7000-pynqz2

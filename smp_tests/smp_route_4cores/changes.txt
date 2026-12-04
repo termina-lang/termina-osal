@@ -8,9 +8,8 @@ of smp_route (see its changes.txt) with these values:
     #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 2U, 0U, 0U, 1U, 2U, 3U }
     #define checker_task__core 2
     #define raiser_task__core 0
-    #define TERMINA__APP_CONFIG__CORES 4
     #define TERMINA__APP_CONFIG__IRQ_LOCKS 4    (one per counter, ids 0 to 3)
-    TERMINA_CORES:=4
+    PLATFORM:=rtems5-leon3sfmp-nexysa7_4c       (Makefile)
 
 The interrupts go in reverse (irq_10 to core 3 ... irq_13 to core 0), so
 that none of them stays on the core the install enables it on (core 0)

@@ -16,13 +16,13 @@ void termina__mutex__init(const termina__id_t mutex_id,
 
         *status = termina__error__invalid_id;
 
-    } else if (core >= TERMINA__APP_CONFIG__CORES) {
+    } else if (core >= CORES_NUM) {
 
         // Without SMP only core 0 exists, on every back-end
         *status = termina__error__invalid_id;
 
     } else if ((MutexProtocol__MrsP == protocol._variant)
-               && (TERMINA__APP_CONFIG__CORES < 2U)) {
+               && (CORES_NUM < 2U)) {
 
         // MrsP is for a mutex used from several cores: Termina never emits it
         // for a single core

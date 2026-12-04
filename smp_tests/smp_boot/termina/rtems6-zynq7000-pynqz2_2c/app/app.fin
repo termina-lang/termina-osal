@@ -1,0 +1,21 @@
+// smp_boot: the application is built for 2 cores and every entity stays on
+// core 0. The task checks that it runs on core 0, that RTEMS runs 2
+// processors, and that each processor has a scheduler of its own.
+//
+// Step: SMP platform and scheduler configuration. Run with 1 processor, the
+// same binary must stop at boot (expected-missing-core.txt).
+//
+// Platform: rtems6-zynq7000-pynqz2_2c. The copy for the other platform is identical: this
+// application uses no interrupt.
+import tasks.boot;
+
+emitter boot_timer : PeriodicTimer = {
+    period = { tv_sec = 0, tv_usec = 100000 }
+};
+
+#[priority(10)]
+#[core(0)]
+task boot_task : CBoot = {
+    checked = false,
+    timer <- boot_timer
+};

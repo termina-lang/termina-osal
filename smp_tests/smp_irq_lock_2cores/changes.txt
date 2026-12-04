@@ -6,12 +6,12 @@ must exclude the other core and not only the interrupts of its own. The
 Termina sources differ only in ADDER_B_CORE (src/tasks/adder_b.fin) and the
 comments of app/app.fin.
 
-The changes are those of smp_irq_lock (see its changes.txt, changes 1 to
-10), with these changes for 2 cores:
+The changes are those of smp_irq_lock (see its changes.txt), with these
+changes for 2 cores:
 
-    include/config.h    #define TERMINA__APP_CONFIG__CORES 2
     include/config.h    #define adder_b_task__core 1
-    Makefile            TERMINA_CORES:=2
+    Makefile            PLATFORM:=rtems5-leon3sfmp-nexysa7_2c (LEON3),
+                        PLATFORM:=rtems6-zynq7000-pynqz2_2c (Zynq)
     main.c              system_entry is used from both cores (adder_a_task on
                         core 0, adder_b_task on core 1), so it becomes MrsP:
                             protocol._variant = MutexProtocol__MrsP;

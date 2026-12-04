@@ -1,0 +1,12 @@
+name: smp_route_4cores
+platform: rtems5-leon3sfmp-nexysa7_4c
+builder: make
+output-folder: build
+source-modules: src
+
+platform-flags:
+  rtems5-leon3sfmp-nexysa7_4c:
+    enable-irq-10: true
+    enable-irq-11: true
+    enable-irq-12: true
+    enable-irq-13: true

@@ -5,6 +5,8 @@
 */termina/*/build/
 */*.log
 
-# Settings of this machine (local.conf.example) and the log of ./test.sh -r
+# Settings of this machine (local.conf.example), the log of the last
+# reprogramming and the design it left on the board
 local.conf
 reprogram.log
+.board_design

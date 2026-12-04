@@ -36,10 +36,12 @@ typedef struct {
 
 } termina__shared__task_t;
 
-#ifndef TERMINA__APP_CONFIG__CORES
-#error "config.h must define TERMINA__APP_CONFIG__CORES"
-#elif (TERMINA__APP_CONFIG__CORES < 1U)
-#error "TERMINA__APP_CONFIG__CORES must be at least 1"
+#include "platform.h"
+
+#ifndef CORES_NUM
+#error "platform.h must define CORES_NUM"
+#elif (CORES_NUM < 1U)
+#error "CORES_NUM must be at least 1"
 #endif
 
 #ifndef TERMINA__APP_CONFIG__TASKS

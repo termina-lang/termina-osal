@@ -1,6 +1,0 @@
-name: smp_mutex
-platform: rtems6-zynq7000-pynqz2
-cores: 2
-builder: make
-output-folder: build
-source-modules: src

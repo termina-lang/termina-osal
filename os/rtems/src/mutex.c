@@ -85,7 +85,7 @@ static void termina__rtems__mutex__init__mrsp(const rtems_name name,
 
     // The ceiling of every core. Scheduler n owns processor n (main.c).
     for (termina__core_t core = 0U;
-         (core < TERMINA__APP_CONFIG__CORES) && (termina__error__none == *status);
+         (core < CORES_NUM) && (termina__error__none == *status);
          core = core + 1U) {
 
         rtems_id scheduler_id;

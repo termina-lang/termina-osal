@@ -7,8 +7,6 @@ PLATFORM:=rtems5-leon3sf-nexysa7
 TERMINA_OSAL_DIR:=/opt/termina-osal
 TERMINA_PROFILE:=release
 
-TERMINA_CORES:=1
-
 include $(TERMINA_OSAL_DIR)/platform/$(PLATFORM)/platform.mk
 
 TARGET_DIR_NAME:=$R/bin

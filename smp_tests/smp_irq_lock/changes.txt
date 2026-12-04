@@ -3,15 +3,15 @@ smp_irq_lock: what generated-expected adds
 
 generated-expected/<platform> is the output of today's transpiler
 (generated-current/<platform>) with the changes below, the same for every
-platform. They add what the transpiler must generate for the OSAL with
+platform but change 6, only on the Zynq. They add what the transpiler must generate for the OSAL with
 interrupt locks identified by an id (plan step 3, "locks"), the number of
-cores every application now declares (plan step 4, changes 6 and 7), the core
-of each task (plan step 5, changes 8 and 9) and the core of each mutex (plan
-step 9, change 10):
+cores every application now declares (plan step 4, change 6), the core
+of each task (plan step 5, changes 7 and 8) and the core of each mutex (plan
+step 9, change 9):
 
-    include/config.h                  changes 1, 2, 6, 8, 10 and 11
-    main.c                            changes 3, 4, 5, 9 and 10
-    Makefile                          change 7
+    include/config.h                  changes 1, 2, 7, 9 and 10
+    main.c                            changes 3 to 5, 8 and 9
+    Makefile                          change 6 (Zynq only)
 
 ./gen.sh diff smp_irq_lock shows the exact lines (- today, + expected).
 
@@ -84,27 +84,20 @@ One line after every irq lock type, so that termina__resource__lock and
 termina__resource__unlock know which lock to take.
 
 
-6. include/config.h: the number of cores
-----------------------------------------
+6. Makefile: the platform
+-------------------------
 
-    #define TERMINA__APP_CONFIG__CORES 1
+    PLATFORM:=rtems6-zynq7000-pynqz2_2c
 
-Added before TERMINA__APP_CONFIG__POOLS. Every application must define it:
-the RTEMS back-end stops with an #error when it is missing
-(os/rtems/src/main.c). This test runs on one core.
-
-
-7. Makefile: the same number for the platform
----------------------------------------------
-
-    TERMINA_CORES:=1
-
-Added right before the include of platform.mk, which reads it to choose the
-single-core or the SMP board support package. It must be the same number as
-change 6.
+Only on the Zynq: the platform of the PYNQ-Z2 with its 2 cores in the name. It
+gives the number of cores (CORES_NUM of its platform.h) and links the SMP board
+support package. Today's transpiler does not know it: gen.sh transpiles for
+rtems6-zynq7000-pynqz2 in its place (common/transpiler-platforms). The LEON3
+platform, rtems5-leon3sf-nexysa7 (1 core, board support package without SMP),
+keeps its name.
 
 
-8. include/config.h: the core of each task
+7. include/config.h: the core of each task
 ------------------------------------------
 
     #define adder_a_task__core 0
@@ -115,7 +108,7 @@ Added after the task ids, one per task, named <task>__core. All 0 here: a
 single core. smp_irq_lock_2cores is this test with adder_b_task on core 1.
 
 
-9. main.c: termina__task__init takes the core
+8. main.c: termina__task__init takes the core
 ---------------------------------------------
 
     termina__task__init(adder_a_task__task_id, 10, 4096U,
@@ -125,7 +118,7 @@ In termina__app__init_tasks, every call gets <task>__core as the argument
 just before status.
 
 
-10. config.h and main.c: the core of each mutex
+9. config.h and main.c: the core of each mutex
 -----------------------------------------------
 
     #define system_entry__mutex_core 0
@@ -137,7 +130,7 @@ After the mutex ids, and as the argument just before status. system_entry
 stays a Ceiling mutex: every user is on core 0.
 
 
-11. include/config.h: the core of each interrupt and periodic timer
+10. include/config.h: the core of each interrupt and periodic timer
 -------------------------------------------------------------------
 
     #define TERMINA__APP_CONFIG__INTERRUPT_CORES { [10] = 0U }   (LEON3)

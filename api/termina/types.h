@@ -15,7 +15,7 @@ typedef size_t termina__id_t;
 
 /**
  * \brief Type of the core (processor) an entity runs on: 0 to
- *        TERMINA__APP_CONFIG__CORES - 1.
+ *        CORES_NUM - 1 (platform.h).
  */
 typedef uint32_t termina__core_t;
 

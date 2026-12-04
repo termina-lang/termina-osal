@@ -10,7 +10,7 @@ if [ "${1:-}" = "-debug" ]; then
 fi
 TRACE=${TRACE:-}
 export TRACE
-PLATFORMS="rtems5-leon3sf-nexysa7 rtems6-zynq7000-pynqz2"
+PLATFORMS="rtems5-leon3sfmp-nexysa7_2c rtems6-zynq7000-pynqz2_2c"
 CPUS=2
 SECONDS=5
 export TEST_DIR CPUS SECONDS

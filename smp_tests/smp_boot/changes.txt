@@ -5,11 +5,11 @@ generated-expected/<platform> is the output of today's transpiler
 (generated-current/<platform>) with the changes below, the same for every
 platform. They add what the transpiler must generate for an application built
 for 2 cores (plan step 4, "SMP platform and scheduler configuration"), and
-the core of each task (plan step 5, changes 4 and 5):
+the core of each task (plan step 5, changes 3 and 4):
 
-    include/config.h                  changes 1, 2, 4 and 6
-    main.c                            change 5
-    Makefile                          change 3, and one line for the test only
+    include/config.h                  changes 1, 3 and 5
+    main.c                            change 4
+    Makefile                          change 2, and one line for the test only
 
 ./gen.sh diff smp_boot shows the exact lines (- today, + expected).
 
@@ -17,17 +17,7 @@ The application: one task on core 0, with a periodic timer. Nothing runs on
 core 1: the test checks the boot and the schedulers, smp_tasks the placement.
 
 
-1. include/config.h: the number of cores
-----------------------------------------
-
-    #define TERMINA__APP_CONFIG__CORES 2
-
-Added before TERMINA__APP_CONFIG__POOLS. With 2, the RTEMS back-end
-configures one scheduler per core, and requires a kernel built with SMP
-(both in os/rtems/src/main.c).
-
-
-2. include/config.h: the number of irq locks
+1. include/config.h: the number of irq locks
 --------------------------------------------
 
     #define TERMINA__APP_CONFIG__IRQ_LOCKS 0
@@ -35,18 +25,19 @@ configures one scheduler per core, and requires a kernel built with SMP
 From step 3: every application defines it, 0 when it has no irq lock.
 
 
-3. Makefile: the same number for the platform
----------------------------------------------
+2. Makefile: the platform
+-------------------------
 
-    TERMINA_CORES:=2
+    PLATFORM:=rtems5-leon3sfmp-nexysa7_2c     (LEON3)
+    PLATFORM:=rtems6-zynq7000-pynqz2_2c       (Zynq)
 
-Added right before the include of platform.mk, which then links the SMP board
-support package (leon3_sf_smp, xilinx_zynq_*_smp). It must be the same number
-as change 1: with 2 in config.h and 1 here, main.c stops the build (no SMP
-kernel).
+The platform of the test, with its 2 cores in the name: it gives the number of
+cores (CORES_NUM of its platform.h) and links the SMP board support package.
+Today's transpiler knows neither: gen.sh transpiles for rtems5-leon3sf-nexysa7
+and rtems6-zynq7000-pynqz2 in their place (common/transpiler-platforms).
 
 
-4. include/config.h: the core of each task
+3. include/config.h: the core of each task
 ------------------------------------------
 
     #define boot_task__core 0
@@ -54,7 +45,7 @@ kernel).
 Added after the task ids (step 5).
 
 
-5. main.c: termina__task__init takes the core
+4. main.c: termina__task__init takes the core
 ---------------------------------------------
 
     termina__task__init(boot_task__task_id, 10, 4096U,
@@ -63,7 +54,7 @@ Added after the task ids (step 5).
 The core is the argument just before status (step 5).
 
 
-6. include/config.h: the core of each interrupt and periodic timer
+5. include/config.h: the core of each interrupt and periodic timer
 ------------------------------------------------------------------
 
     #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U }

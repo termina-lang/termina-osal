@@ -188,7 +188,7 @@ static const bool test_trace_always[TEST_TRACE_EVENTS] = {
 };
 
 static uint32_t test_trace_count[TEST_TRACE_EVENTS];
-static uint32_t test_trace_printed[TEST_TRACE_EVENTS][TERMINA__APP_CONFIG__CORES];
+static uint32_t test_trace_printed[TEST_TRACE_EVENTS][CORES_NUM];
 static uint32_t test_trace_max_ns[TEST_TRACE_EVENTS];
 static bool test_trace_started = false;
 static rtems_counter_ticks test_trace_t0;
@@ -247,7 +247,7 @@ static void test_trace_summary(void) {
     for (uint32_t e = 0U; e < (uint32_t)TEST_TRACE_EVENTS; e = e + 1U) {
         if (test_trace_count[e] != 0U) {
             uint32_t printed = 0U;
-            for (uint32_t c = 0U; c < TERMINA__APP_CONFIG__CORES; c = c + 1U) {
+            for (uint32_t c = 0U; c < CORES_NUM; c = c + 1U) {
                 printed = printed + test_trace_printed[e][c];
             }
             TEST_PRINT("TRACE summary %s count=%u printed=%u max_ns=%u\n",
@@ -359,8 +359,8 @@ void __wrap_termina__except__kernel_failure(const uint32_t source,
 #if defined(TEST_TRACE)
 
 /* Acquisition time of each lock held, per core, printed at its release */
-static uint32_t test_trace_irq_wait_ns[TERMINA__APP_CONFIG__CORES][TERMINA__SHARED__IRQ_LOCK_TABLE_SIZE];
-static uint32_t test_trace_mutex_wait_ns[TERMINA__APP_CONFIG__CORES][TERMINA__SHARED__MUTEX_TABLE_SIZE];
+static uint32_t test_trace_irq_wait_ns[CORES_NUM][TERMINA__SHARED__IRQ_LOCK_TABLE_SIZE];
+static uint32_t test_trace_mutex_wait_ns[CORES_NUM][TERMINA__SHARED__MUTEX_TABLE_SIZE];
 
 /* Prototypes of the wrappers and of the real functions they call */
 void __wrap_termina__os__task__init(const termina__id_t task_id,
@@ -439,7 +439,7 @@ void __wrap_termina__os__mutex__init(const termina__id_t mutex_id,
     if (MutexProtocol__MrsP == mutex->protocol._variant) {
         test_trace(TEST_TRACE_MUTEX_INIT, 0U, "id=%u MrsP ceiling[0]=%u ceiling[last]=%u -> %s",
                    (unsigned)mutex_id, (unsigned)mutex->protocol.MrsP._0[0],
-                   (unsigned)mutex->protocol.MrsP._0[TERMINA__APP_CONFIG__CORES - 1U],
+                   (unsigned)mutex->protocol.MrsP._0[CORES_NUM - 1U],
                    test_trace_status(*status));
     } else {
         test_trace(TEST_TRACE_MUTEX_INIT, 0U, "id=%u Ceiling core=%u ceiling=%u -> %s",
@@ -1231,7 +1231,7 @@ void test_fatal_handler(void) {
 #include <stdatomic.h>
 
 #define TEST_START_TASKS TERMINA__APP_CONFIG__TASKS
-#define TEST_START_CORES TERMINA__APP_CONFIG__CORES
+#define TEST_START_CORES CORES_NUM
 
 void __real_termina__msg_queue__recv(const termina__id_t msg_queue_id,
                                      void * const element,
@@ -1339,7 +1339,7 @@ void __wrap_termina__msg_queue__recv(const termina__id_t msg_queue_id,
 
 #include <stdatomic.h>
 
-static atomic_bool test_ceilings_checked[TERMINA__APP_CONFIG__CORES];
+static atomic_bool test_ceilings_checked[CORES_NUM];
 
 static void test_ceilings_check(const termina__id_t mutex_id,
                                 const termina__error_code_t * const status) {

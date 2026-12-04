@@ -9,8 +9,8 @@
 
 /**
  * \brief Routes an interrupt vector to one core: from then on only that core
- *        takes it. Each platform implements it in
- *        platform/<board>/src/interrupt.c, and termina__interrupt_os__init
+ *        takes it. Each platform with more than one core implements it in
+ *        its src/interrupt.c, and termina__interrupt_os__init
  *        calls it right after installing the handler, which enables the
  *        vector on the boot core.
  *
@@ -20,7 +20,7 @@
  * cores breaks SMP).
  *
  * @param[in]  vector  the interrupt vector, with its handler installed.
- * @param[in]  core    the core, below TERMINA__APP_CONFIG__CORES.
+ * @param[in]  core    the core, below CORES_NUM.
  * @param[out] status  termina__error__invalid_id if the vector is out of the
  *                     range of the board support package or the core does not
  *                     exist; termina__error__os_failure if RTEMS refuses or

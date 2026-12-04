@@ -219,9 +219,9 @@ trace_board() {
 # trace_case <target> <number> <name>
 trace_case() {
     case $1 in
-        leon3) platform=rtems5-leon3sf-nexysa7 ;;
-        board) platform=rtems5-leon3sf-nexysa7 ;;
-        zynq)  platform=rtems6-zynq7000-pynqz2 ;;
+        leon3) platform=rtems5-leon3sfmp-nexysa7_2c ;;
+        board) platform=rtems5-leon3sfmp-nexysa7_2c ;;
+        zynq)  platform=rtems6-zynq7000-pynqz2_2c ;;
         *)     usage ;;
     esac
     "$TEST_DIR/run.sh" "$platform" "$2" > /dev/null 2>&1 || true

@@ -6,15 +6,15 @@ generated-expected/<platform> is the output of today's transpiler
 platform. They add what the transpiler must generate for an application with
 tasks on 2 cores (plan step 5, "tasks on cores"):
 
-    include/config.h                  changes 1, 2, 3 and 6
-    main.c                            change 4
-    Makefile                          change 5
+    include/config.h                  changes 1, 2 and 5
+    main.c                            change 3
+    Makefile                          change 4
 
 ./gen.sh diff smp_tasks shows the exact lines (- today, + expected).
 
 The application: producer_task on core 0 sends a sequence through a channel
 to consumer_task on core 1; ticker_task shares core 1 with a lower priority.
-Each periodic timer is on the core of its task (change 6).
+Each periodic timer is on the core of its task (change 5).
 
 
 1. include/config.h: the core of each task
@@ -27,15 +27,7 @@ Each periodic timer is on the core of its task (change 6).
 Added after the task ids, one per task, named <task>__core.
 
 
-2. include/config.h: the number of cores
-----------------------------------------
-
-    #define TERMINA__APP_CONFIG__CORES 2
-
-Added before TERMINA__APP_CONFIG__POOLS (step 4).
-
-
-3. include/config.h: the number of irq locks
+2. include/config.h: the number of irq locks
 --------------------------------------------
 
     #define TERMINA__APP_CONFIG__IRQ_LOCKS 0
@@ -43,7 +35,7 @@ Added before TERMINA__APP_CONFIG__POOLS (step 4).
 From step 3: every application defines it, 0 when it has no irq lock.
 
 
-4. main.c: termina__task__init takes the core
+3. main.c: termina__task__init takes the core
 ---------------------------------------------
 
     termina__task__init(consumer_task__task_id, 20, 4096U,
@@ -52,19 +44,22 @@ From step 3: every application defines it, 0 when it has no irq lock.
 
 In termina__app__init_tasks, every call gets <task>__core as the argument
 just before status. The OSAL rejects a core that is not below
-TERMINA__APP_CONFIG__CORES.
+CORES_NUM (platform.h).
 
 
-5. Makefile: the number of cores for the platform
--------------------------------------------------
+4. Makefile: the platform
+-------------------------
 
-    TERMINA_CORES:=2
+    PLATFORM:=rtems5-leon3sfmp-nexysa7_2c     (LEON3)
+    PLATFORM:=rtems6-zynq7000-pynqz2_2c       (Zynq)
 
-Right before the include of platform.mk (step 4), so that the platform links
-the SMP board support package. The same number as change 2.
+The platform of the test, with its 2 cores in the name: it gives the number of
+cores (CORES_NUM of its platform.h) and links the SMP board support package.
+Today's transpiler knows neither: gen.sh transpiles for rtems5-leon3sf-nexysa7
+and rtems6-zynq7000-pynqz2 in their place (common/transpiler-platforms).
 
 
-6. include/config.h: the core of each interrupt and periodic timer
+5. include/config.h: the core of each interrupt and periodic timer
 ------------------------------------------------------------------
 
     #define TERMINA__APP_CONFIG__PERIODIC_TIMER_CORES { 0U, 1U }

@@ -1,4 +1,8 @@
 # Termina OSAL Makefile
+#
+# rtems5-leon3sf-nexysa7: RTEMS 5 (RCC 1.3.2) on the Nexys A7 with the
+# bitstream leon3sf-nexysa7.bit, a LEON3 design with soft float and 1
+# processor. Its number of cores is CORES_NUM of include/platform.h.
 
 CROSS:=/opt/rcc/bin/sparc-gaisler-rtems5-
 
@@ -34,21 +38,13 @@ OSAL_SRCS+=$(TERMINA_OSAL_DIR)/shared/src/system/sys_time.c
 OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/os/rtems/src/*.c)
 # Implementation of the System API of the Termina OSAL for RTEMS
 OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/os/rtems/src/system/*.c)
-# Platform-specific files for RTEMS5-LEON3SF-NEXYSA7
+# Platform-specific files
 OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/platform/rtems5-leon3sf-nexysa7/src/*.c)
 
-# Number of processors of the application, set by the generated Makefile (1
-# when it does not)
-TERMINA_CORES?=1
-
-# Board support package of RCC, with soft float: leon3_sf for one processor,
-# leon3_sf_smp (RTEMS built with SMP) for more. The OSAL code tells them apart
-# with RTEMS_SMP, which the board support package defines.
-ifeq ($(TERMINA_CORES),1)
+# Board support package of RCC, with soft float: leon3_sf (one processor, RTEMS
+# without SMP). The OSAL code tells SMP apart with RTEMS_SMP, which the board
+# support package defines.
 RCC_BSP:=leon3_sf
-else
-RCC_BSP:=leon3_sf_smp
-endif
 
 # Compilation flags
 

@@ -1,0 +1,5 @@
+name: smp_tasks
+platform: rtems6-zynq7000-pynqz2_2c
+builder: make
+output-folder: build
+source-modules: src

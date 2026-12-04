@@ -2,6 +2,7 @@
 #define TERMINA__MUTEX_H__
 
 #include "config.h"
+#include "platform.h"
 
 #include <termina/types.h>
 #include <termina/task.h>
@@ -28,7 +29,7 @@ typedef struct {
  */
 typedef struct {
 
-    termina__task_prio_t _0[TERMINA__APP_CONFIG__CORES];
+    termina__task_prio_t _0[CORES_NUM];
 
 } termina__enum__MutexProtocol__MrsP_params_t;
 

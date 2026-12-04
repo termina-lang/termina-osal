@@ -1,6 +1,5 @@
 name: smp_irq_lock
 platform: rtems5-leon3sf-nexysa7
-cores: 1
 builder: make
 output-folder: build
 source-modules: src

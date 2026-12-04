@@ -20,7 +20,7 @@ void termina__task__init(const termina__id_t task_id,
 
         *status = termina__error__invalid_id;
 
-    } else if (core >= TERMINA__APP_CONFIG__CORES) {
+    } else if (core >= CORES_NUM) {
 
         // Without SMP only core 0 exists, on every back-end
         *status = termina__error__invalid_id;

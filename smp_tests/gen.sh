@@ -71,7 +71,15 @@ transpile() {
     mkdir -p "$WORK"
     # -L: the sources link to smp_tests/common (lib/test.fin)
     cp -RL "$TEST_DIR/termina" "$WORK/termina"
-    if ! (cd "$WORK/termina/$1" && ${TERMINA:-termina} build) > "$WORK/$1.log" 2>&1; then
+    # A platform the transpiler does not know yet: the one it knows in its
+    # place (common/transpiler-platforms)
+    known=$(awk -v p="$1" '$1 == p { print $2 }' "$HERE/common/transpiler-platforms")
+    if [ -n "$known" ]; then
+        sed -i -e "s/^platform: $1\$/platform: $known/" -e "s/^  $1:\$/  $known:/" \
+            "$WORK/termina/$1/termina.yaml"
+    fi
+    if ! (cd "$WORK/termina/$1" && ${TERMINA:-termina} build) > "$WORK/$1.log" 2>&1 \
+            || [ ! -d "$WORK/termina/$1/build" ]; then
         cat "$WORK/$1.log" >&2
         echo "[$test $1] the transpiler failed (log: $WORK/$1.log)" >&2
         exit 2

@@ -27,7 +27,7 @@ termina__id_t termina__rtems__task__find_task(const rtems_id rtems_task_id);
  * termina__app__start. Moving to the current core does nothing. The caller
  * must hold no mutex.
  *
- * @param[in]  core    the core, below TERMINA__APP_CONFIG__CORES.
+ * @param[in]  core    the core, below CORES_NUM.
  * @param[out] status  termina__error__os_failure if RTEMS refuses or the
  *                     caller does not end up on core; termina__error__none
  *                     otherwise.
