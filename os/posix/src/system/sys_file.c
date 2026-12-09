@@ -166,6 +166,7 @@ void SystemEntry__read_file(const termina__event_t * const termina__ev,
                             const char path[TERMINA__SYS_FILE__PATH_SIZE],
                             const size_t offset,
                             uint8_t data[TERMINA__SYS_FILE__BUFFER_SIZE],
+                            const size_t num_of_bytes,
                             size_t * const read_bytes,
                             Status__SysFileError * const status) {
 
@@ -180,9 +181,13 @@ void SystemEntry__read_file(const termina__event_t * const termina__ev,
     status->_variant = Status__Success;
     *read_bytes = 0U;
 
-    // The last octet that the read can reach has to fit in an off_t.
-    if ((uintmax_t)offset > (TERMINA__POSIX__SYS_FILE__OFF_MAX - TERMINA__SYS_FILE__BUFFER_SIZE)) {
+    if (num_of_bytes > TERMINA__SYS_FILE__BUFFER_SIZE) {
 
+        termina__posix__sys_file__fail(status, SysFileError__InvalidNumOfBytes);
+
+    } else if ((uintmax_t)offset > (TERMINA__POSIX__SYS_FILE__OFF_MAX - num_of_bytes)) {
+
+        // The last octet that the read can reach does not fit in an off_t.
         termina__posix__sys_file__fail(status, SysFileError__InvalidOffset);
 
     } else {
@@ -193,7 +198,7 @@ void SystemEntry__read_file(const termina__event_t * const termina__ev,
 
     if (fd >= 0) {
 
-        _Bool done = false;
+        _Bool done = (0U == num_of_bytes);
 
         if ((uintmax_t)offset > (uintmax_t)st.st_size) {
 
@@ -204,18 +209,18 @@ void SystemEntry__read_file(const termina__event_t * const termina__ev,
 
         }
 
-        // A signal can interrupt the read before the buffer is full, and the read is
-        // then repeated from where it stopped.
+        // A signal can interrupt the read before num_of_bytes octets are read, and
+        // the read is then repeated from where it stopped.
         for (size_t i = 0U; (i < TERMINA__SYS_FILE__BUFFER_SIZE) && (false == done); i = i + 1U) {
 
             const ssize_t result = pread(fd, &data[*read_bytes],
-                                         TERMINA__SYS_FILE__BUFFER_SIZE - *read_bytes,
+                                         num_of_bytes - *read_bytes,
                                          (off_t)(offset + *read_bytes));
 
             if (result > 0) {
 
                 *read_bytes = *read_bytes + (size_t)result;
-                done = (TERMINA__SYS_FILE__BUFFER_SIZE == *read_bytes);
+                done = (num_of_bytes == *read_bytes);
 
             } else if (0 == result) {
 
@@ -297,7 +302,7 @@ void SystemEntry__append_file(const termina__event_t * const termina__ev,
 
     if (num_of_bytes > TERMINA__SYS_FILE__BUFFER_SIZE) {
 
-        termina__posix__sys_file__fail(status, SysFileError__InvalidSize);
+        termina__posix__sys_file__fail(status, SysFileError__InvalidNumOfBytes);
 
     } else {
 

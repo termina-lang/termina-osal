@@ -32,7 +32,7 @@ typedef enum {
     SysFileError__AccessDenied,
     SysFileError__InvalidPath,
     SysFileError__InvalidOffset,
-    SysFileError__InvalidSize,
+    SysFileError__InvalidNumOfBytes,
     SysFileError__IOError
 } termina__enum__SysFileError_t;
 
@@ -75,8 +75,8 @@ extern void SystemEntry__file_size(const termina__event_t * const termina__ev,
                                    Status__SysFileError * const status);
 
 /**
- * @brief Reads a file from an offset, until the buffer is full or the file
- *        ends.
+ * @brief Reads a file from an offset, until num_of_bytes octets are read or the
+ *        file ends.
  *
  * An offset at the end of the file reads no octet. An offset beyond the end of
  * the file, or whose last octet to read does not fit in an off_t, fails with
@@ -87,6 +87,9 @@ extern void SystemEntry__file_size(const termina__event_t * const termina__ev,
  * @param[in]  path           Path of the file, ended with '\0'.
  * @param[in]  offset         Offset of the first octet to read.
  * @param[out] data           Octets read.
+ * @param[in]  num_of_bytes   Number of octets to read, at most
+ *                            TERMINA__SYS_FILE__BUFFER_SIZE, or the operation
+ *                            fails with InvalidNumOfBytes.
  * @param[out] read_bytes     Number of octets read.
  * @param[out] status         Result of the operation.
  */
@@ -95,6 +98,7 @@ extern void SystemEntry__read_file(const termina__event_t * const termina__ev,
                                    const char path[TERMINA__SYS_FILE__PATH_SIZE],
                                    const size_t offset,
                                    uint8_t data[TERMINA__SYS_FILE__BUFFER_SIZE],
+                                   const size_t num_of_bytes,
                                    size_t * const read_bytes,
                                    Status__SysFileError * const status);
 
@@ -120,7 +124,7 @@ extern void SystemEntry__create_file(const termina__event_t * const termina__ev,
  * @param[in]  data           Octets to append.
  * @param[in]  num_of_bytes   Number of octets of data to append, at most
  *                            TERMINA__SYS_FILE__BUFFER_SIZE, or the operation
- *                            fails with InvalidSize.
+ *                            fails with InvalidNumOfBytes.
  * @param[out] status         Result of the operation.
  */
 extern void SystemEntry__append_file(const termina__event_t * const termina__ev,
