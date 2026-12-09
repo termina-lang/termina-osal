@@ -65,6 +65,7 @@
 #include <termina/system/sys_time.h>
 #include <termina/system/sys_print.h>
 #include <termina/system/sys_read.h>
+#include <termina/system/sys_file.h>
 
 /* Termina test runtime, only in a test build */
 #if defined(TERMINA__TEST)
