@@ -240,7 +240,7 @@ void TestChecksEntry__check_elapsed(const termina__event_t * const termina__ev,
 
     termina__resource__lock(&termina__ev->owner, &self->_lock_type);
 
-    if (!termina__test__checks__timed()) {
+    if (false == termina__test__checks__timed()) {
         termina__shared__test__measure(termina__test__tag__elapsed, where,
                                        &elapsed, &max, sizeof(TimeVal));
     } else if (exceeded) {

@@ -87,7 +87,7 @@ void termina__pool__init(void * const self,
 
     *status = termina__error__none;
 
-    if (!termina__shared__pool__is_valid_id(pool_id)) {
+    if (false == termina__shared__pool__is_valid_id(pool_id)) {
 
         *status = termina__error__pool_init;
 

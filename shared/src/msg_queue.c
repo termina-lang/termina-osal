@@ -19,7 +19,7 @@ void termina__msg_queue__init(const termina__id_t msg_queue_id,
     
     *status = termina__error__none;
 
-    if (!termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
+    if (false == termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -53,7 +53,7 @@ void termina__msg_queue__send(const termina__id_t msg_queue_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
+    if (false == termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -75,7 +75,7 @@ void termina__msg_queue__recv(const termina__id_t msg_queue_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
+    if (false == termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -99,7 +99,7 @@ void termina__msg_queue__try_recv(const termina__id_t msg_queue_id,
     *status = termina__error__none;
     *received = false;
 
-    if (!termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
+    if (false == termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -122,7 +122,7 @@ void termina__msg_queue__get_pending(const termina__id_t msg_queue_id,
     *status = termina__error__none;
     *count = 0U;
 
-    if (!termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
+    if (false == termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -143,7 +143,7 @@ void termina__shared__msg_queue__flush(const termina__id_t msg_queue_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
+    if (false == termina__shared__msg_queue__is_valid_id(msg_queue_id)) {
 
         *status = termina__error__invalid_id;
 

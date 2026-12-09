@@ -20,7 +20,7 @@ void termina__periodic_timer__init(const termina__id_t timer_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__timer__is_valid_id(timer_id)) {
+    if (false == termina__shared__timer__is_valid_id(timer_id)) {
 
         *status = termina__error__invalid_id;
 

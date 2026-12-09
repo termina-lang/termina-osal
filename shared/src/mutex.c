@@ -18,7 +18,7 @@ void termina__mutex__init(const termina__id_t mutex_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__mutex__is_valid_id(mutex_id)) {
+    if (false == termina__shared__mutex__is_valid_id(mutex_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -48,7 +48,7 @@ void termina__mutex__lock(const termina__id_t mutex_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__mutex__is_valid_id(mutex_id)) {
+    if (false == termina__shared__mutex__is_valid_id(mutex_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -67,7 +67,7 @@ void termina__mutex__unlock(const termina__id_t mutex_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__mutex__is_valid_id(mutex_id)) {
+    if (false == termina__shared__mutex__is_valid_id(mutex_id)) {
 
         *status = termina__error__invalid_id;
 
