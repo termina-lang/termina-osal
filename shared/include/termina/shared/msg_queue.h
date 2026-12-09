@@ -176,11 +176,15 @@ void termina__shared__msg_queue__flush(const termina__id_t msg_queue_id,
  * @brief Delivers a message to a port of a task.
  *
  * The message goes to the queue of the port, and the event that notifies the
- * task goes to the queue of the task. A null message, or a send that fails,
- * raises `EMsgQueueSendError`.
+ * task goes to the queue of the task. For a port of unit type, only the event
+ * is sent. A null message to any other port, or a send that fails, raises
+ * `EMsgQueueSendError`.
  *
- * @param[in] port_msg_queue_id  Identifier of the queue of the port.
- * @param[in] message            Pointer to the message.
+ * @param[in] port_msg_queue_id  Identifier of the queue of the port, or
+ *                               `TERMINA__ID__INVALID` for a port of unit
+ *                               type.
+ * @param[in] message            Pointer to the message, or `NULL` for a port
+ *                               of unit type.
  * @param[in] task_msg_queue_id  Identifier of the queue of the task.
  * @param[in] event              Pointer to the event.
  * @param[in] address            Address of the call to the runtime that sent

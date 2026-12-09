@@ -167,7 +167,11 @@ void termina__shared__msg_queue__deliver(const termina__id_t port_msg_queue_id,
 
     termina__error_code_t status = termina__error__none;
 
-    if (NULL == message) {
+    if (TERMINA__ID__INVALID == port_msg_queue_id) {
+
+        // A port of unit type has no queue.
+
+    } else if (NULL == message) {
 
         status = termina__error__null_message;
 
