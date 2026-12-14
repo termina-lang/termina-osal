@@ -75,13 +75,14 @@ void termina__shared__test__pass(void) {
 
 static void termina__shared__test__write_check(const termina__test__tag_t tag,
                                                const void * const where,
+                                               const size_t * const index,
                                                const void * const actual,
                                                const void * const expected,
                                                const size_t size) {
 
     const termina__test__header_t * const header = termina__shared__test__header;
 
-    uint8_t record[1U + sizeof(size_t) + sizeof(void *) + (2U * sizeof(TimeVal))];
+    uint8_t record[1U + sizeof(size_t) + sizeof(void *) + sizeof(size_t) + (2U * sizeof(TimeVal))];
     size_t offset = 0U;
 
     record[0] = (uint8_t)tag;
@@ -92,6 +93,13 @@ static void termina__shared__test__write_check(const termina__test__tag_t tag,
 
     (void)memcpy(&record[offset], &where, sizeof(void *));
     offset = offset + sizeof(void *);
+
+    if (index != NULL) {
+
+        (void)memcpy(&record[offset], index, sizeof(size_t));
+        offset = offset + sizeof(size_t);
+
+    }
 
     if (size > 0U) {
 
@@ -111,6 +119,7 @@ static void termina__shared__test__write_check(const termina__test__tag_t tag,
 
 void termina__shared__test__fail(const termina__test__tag_t tag,
                                  const void * const where,
+                                 const size_t * const index,
                                  const void * const actual,
                                  const void * const expected,
                                  const size_t size) {
@@ -120,7 +129,7 @@ void termina__shared__test__fail(const termina__test__tag_t tag,
     header->checks_failed = header->checks_failed + 1U;
     termina__shared__test__case_checks = termina__shared__test__case_checks + 1U;
 
-    termina__shared__test__write_check(tag, where, actual, expected, size);
+    termina__shared__test__write_check(tag, where, index, actual, expected, size);
 
     return;
 
@@ -132,7 +141,7 @@ void termina__shared__test__measure(const termina__test__tag_t tag,
                                     const void * const expected,
                                     const size_t size) {
 
-    termina__shared__test__write_check(tag, where, actual, expected, size);
+    termina__shared__test__write_check(tag, where, NULL, actual, expected, size);
 
     return;
 

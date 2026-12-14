@@ -167,6 +167,160 @@ extern void TestChecksEntry__check_eq_char(const termina__event_t * const termin
                                            const char actual, const char expected);
 
 /**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_u8_at(const termina__event_t * const termina__ev,
+                                            void * const termina__this,
+                                            const size_t index,
+                                            const uint8_t actual, const uint8_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_u16_at(const termina__event_t * const termina__ev,
+                                             void * const termina__this,
+                                             const size_t index,
+                                             const uint16_t actual, const uint16_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_u32_at(const termina__event_t * const termina__ev,
+                                             void * const termina__this,
+                                             const size_t index,
+                                             const uint32_t actual, const uint32_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_u64_at(const termina__event_t * const termina__ev,
+                                             void * const termina__this,
+                                             const size_t index,
+                                             const uint64_t actual, const uint64_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_i8_at(const termina__event_t * const termina__ev,
+                                            void * const termina__this,
+                                            const size_t index,
+                                            const int8_t actual, const int8_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_i16_at(const termina__event_t * const termina__ev,
+                                             void * const termina__this,
+                                             const size_t index,
+                                             const int16_t actual, const int16_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_i32_at(const termina__event_t * const termina__ev,
+                                             void * const termina__this,
+                                             const size_t index,
+                                             const int32_t actual, const int32_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_i64_at(const termina__event_t * const termina__ev,
+                                             void * const termina__this,
+                                             const size_t index,
+                                             const int64_t actual, const int64_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_usize_at(const termina__event_t * const termina__ev,
+                                               void * const termina__this,
+                                               const size_t index,
+                                               const size_t actual, const size_t expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_bool_at(const termina__event_t * const termina__ev,
+                                              void * const termina__this,
+                                              const size_t index,
+                                              const _Bool actual, const _Bool expected);
+
+/**
+ * @brief Fails when the two values differ, and records both with the index.
+ *
+ * @param[in] termina__ev    Pointer to the event that is being processed.
+ * @param[in] termina__this  Pointer to the `test_checks` object.
+ * @param[in] index          Index of the element checked.
+ * @param[in] actual         Value obtained.
+ * @param[in] expected       Value expected.
+ */
+extern void TestChecksEntry__check_eq_char_at(const termina__event_t * const termina__ev,
+                                              void * const termina__this,
+                                              const size_t index,
+                                              const char actual, const char expected);
+
+/**
  * @brief Fails when more than `max` has elapsed since `t0`, and records the
  *        time elapsed and `max`.
  *

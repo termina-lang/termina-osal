@@ -79,7 +79,18 @@ typedef enum {
     termina__test__tag__fail_check_eq_char = 17,
     termina__test__tag__fail_check_elapsed = 18,
     termina__test__tag__fail_fail = 19,
-    termina__test__tag__elapsed = 20
+    termina__test__tag__elapsed = 20,
+    termina__test__tag__fail_check_eq_u8_at = 21,
+    termina__test__tag__fail_check_eq_u16_at = 22,
+    termina__test__tag__fail_check_eq_u32_at = 23,
+    termina__test__tag__fail_check_eq_u64_at = 24,
+    termina__test__tag__fail_check_eq_i8_at = 25,
+    termina__test__tag__fail_check_eq_i16_at = 26,
+    termina__test__tag__fail_check_eq_i32_at = 27,
+    termina__test__tag__fail_check_eq_i64_at = 28,
+    termina__test__tag__fail_check_eq_usize_at = 29,
+    termina__test__tag__fail_check_eq_bool_at = 30,
+    termina__test__tag__fail_check_eq_char_at = 31
 
 } termina__test__tag_t;
 
