@@ -79,7 +79,7 @@ static void termina__shared__test__write_check(const termina__test__tag_t tag,
                                                const void * const expected,
                                                const size_t size) {
 
-    termina__test__header_t * const header = termina__shared__test__header;
+    const termina__test__header_t * const header = termina__shared__test__header;
 
     uint8_t record[1U + sizeof(size_t) + sizeof(void *) + (2U * sizeof(TimeVal))];
     size_t offset = 0U;
