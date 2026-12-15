@@ -51,9 +51,16 @@
 #define CONFIGURE_STACK_CHECKER_REPORTER termina__rtems__except__stack_overflow
 #endif
 
-// Fatal errors of RTEMS enter the fatal path of the runtime
+// Fatal errors of RTEMS enter the fatal path of the runtime, and in a traced
+// build the thread switches are recorded
+#if defined(TERMINA__TRACE)
+#define CONFIGURE_INITIAL_EXTENSIONS \
+    { .fatal = termina__rtems__except__fatal_extension, \
+      .thread_switch = termina__rtems__trace__thread_switch }
+#else
 #define CONFIGURE_INITIAL_EXTENSIONS \
     { .fatal = termina__rtems__except__fatal_extension }
+#endif
 
 #define CONFIGURE_INIT
 

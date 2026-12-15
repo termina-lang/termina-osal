@@ -8,7 +8,18 @@
 #ifndef TERMINA__OS__RTEMS__TRACE_H__
 #define TERMINA__OS__RTEMS__TRACE_H__
 
+#include <rtems.h>
+
 #include <termina.h>
+
+/**
+ * @brief User extension of RTEMS that records each thread switch with the
+ *        object identifier of the thread that enters.
+ *
+ * @param[in]  executing  Thread that leaves.
+ * @param[in]  heir       Thread that enters.
+ */
+void termina__rtems__trace__thread_switch(rtems_tcb * const executing, rtems_tcb * const heir);
 
 /**
  * @brief Sets up the trace, writes its first UPTIME item and arms the timer

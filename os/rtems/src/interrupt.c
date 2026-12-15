@@ -23,6 +23,10 @@ static void termina__rtems__interrupt__task_connection_handler(void * arg) {
 
     uint32_t interrupt_id = interrupt->interrupt_id;
 
+#if defined(TERMINA__TRACE)
+    termina__shared__trace__produce(TERMINA__TRACE__KIND__IRQ_ENTRY, interrupt_id);
+#endif
+
     termina__event_t event = {
         .emitter_id = interrupt->emitter_id,
         .owner.type = termina__active_entity__task,
@@ -34,6 +38,10 @@ static void termina__rtems__interrupt__task_connection_handler(void * arg) {
                                         &interrupt_id,
                                         interrupt->connection.task.task_msg_queue_id,
                                         &event, 0U);
+
+#if defined(TERMINA__TRACE)
+    termina__shared__trace__produce(TERMINA__TRACE__KIND__IRQ_EXIT, interrupt_id);
+#endif
 
 }
 
@@ -52,8 +60,17 @@ static void termina__rtems__interrupt__irq_handler_connection_handler(void * arg
         .port_id = 0 // A handler has a single sink port, whose identifier is 0.
     };
 
+#if defined(TERMINA__TRACE)
+    termina__shared__trace__produce(TERMINA__TRACE__KIND__IRQ_ENTRY, interrupt_id);
+    termina__trace__event(&event);
+#endif
+
     interrupt->connection.handler.handler_action(&event,
                 interrupt->connection.handler.handler_object, interrupt_id);
+
+#if defined(TERMINA__TRACE)
+    termina__shared__trace__produce(TERMINA__TRACE__KIND__IRQ_EXIT, interrupt_id);
+#endif
 
 }
 

@@ -120,6 +120,10 @@ static void termina__rtems__timer__handler_connection_handler(
         .port_id = 0 // A handler has a single sink port, whose identifier is 0.
     };
 
+#if defined(TERMINA__TRACE)
+    termina__trace__event(&event);
+#endif
+
     timer->connection.handler.handler_action(&event,
                                              timer->connection.handler.handler_object,
                                              rtems_timer->next_time);

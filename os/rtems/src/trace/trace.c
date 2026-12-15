@@ -2,11 +2,12 @@
  * @file
  * @ingroup termina__osal__os
  *
- * @brief Start of the trace on RTEMS and the timer that writes the UPTIME
- *        items.
+ * @brief Start of the trace on RTEMS, the timer that writes the UPTIME items
+ *        and the extension that records the thread switches.
  */
 
 #include <rtems.h>
+#include <rtems/score/thread.h>
 
 #include "config.h"
 
@@ -28,6 +29,16 @@ static void termina__rtems__trace__tick(rtems_id timer_id, void * arg) {
         termina__except__runtime_failure(0U, termina__runtime_operation__timer_arm,
                                          termina__error__timer_arm);
     }
+
+    return;
+
+}
+
+void termina__rtems__trace__thread_switch(rtems_tcb * const executing, rtems_tcb * const heir) {
+
+    (void)executing;
+
+    termina__shared__trace__produce(TERMINA__TRACE__KIND__THREAD_SWITCH, heir->Object.id);
 
     return;
 
