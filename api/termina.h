@@ -9,6 +9,9 @@
 #ifndef TERMINA_H__
 #define TERMINA_H__
 
+/* Configuration of the platform: its number of cores (TERMINA__PLATFORM__CORES) */
+#include "platform.h"
+
 /* termina common types */
 #include <termina/types.h>
 
@@ -23,6 +26,9 @@
 
 /* Termina coverage: placement of the flags and witness */
 #include <termina/coverage.h>
+
+/* Termina execution trace: instrumentation points */
+#include <termina/trace.h>
 
 /* Termina resource locking interface */
 #include <termina/lock.h>

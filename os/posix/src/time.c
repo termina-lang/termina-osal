@@ -114,6 +114,10 @@ static void termina__posix__time__tick(void) {
     // Increments the tick counter.
     ticks = ticks + 1;
 
+#if defined(TERMINA__TRACE)
+    termina__trace__uptime();
+#endif
+
     // Converts the tick counter to a time value.
     termina__posix__time__get_current_time(&current_time);
 

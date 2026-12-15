@@ -19,6 +19,15 @@ ifeq ($(TERMINA_TEST),1)
 CFLAGS+=-DTERMINA__TEST
 endif
 
+# Traced build
+#
+# TERMINA_TRACE comes from the generated makefile of a traced build, and the
+# platform makefile adds the sources of the trace recorder with it.
+
+ifeq ($(TERMINA_TRACE),1)
+CFLAGS+=-DTERMINA__TRACE
+endif
+
 # Profile
 #
 # The release profile is built with -O2 -g, as the RCC manual and the board

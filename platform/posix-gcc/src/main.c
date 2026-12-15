@@ -48,6 +48,10 @@ int main(const int argc, char * const argv[]) {
 
     termina__posix__time__init();
 
+#if defined(TERMINA__TRACE)
+    termina__trace__init();
+#endif
+
 #if defined(TERMINA__TEST)
     termina__test__init();
 #endif
