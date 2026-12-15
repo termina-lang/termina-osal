@@ -22,8 +22,8 @@
 void termina__rtems__trace__thread_switch(rtems_tcb * const executing, rtems_tcb * const heir);
 
 /**
- * @brief Sets up the trace, writes its first UPTIME item and arms the timer
- *        that writes one at each tick.
+ * @brief Sets up the trace and arms the timer that writes an UPTIME item at
+ *        each tick.
  *
  * Called by the initialization task before the initialization of the
  * application.

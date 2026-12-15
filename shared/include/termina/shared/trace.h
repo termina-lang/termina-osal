@@ -40,6 +40,12 @@
 /** @brief Written at each tick; data: bits 28 to 59 of the counter. */
 #define TERMINA__TRACE__KIND__UPTIME 5U
 
+/**
+ * @brief Identifier of the calibration points, which the transpiler does not
+ *        give to any point of the application.
+ */
+#define TERMINA__TRACE__POINT__CALIBRATION 0U
+
 _Static_assert((TERMINA__TRACE__ITEMS & (TERMINA__TRACE__ITEMS - 1U)) == 0U,
                "TERMINA__TRACE__ITEMS must be a power of two");
 
@@ -98,10 +104,13 @@ extern TERMINA__TRACE__PLACEMENT termina__trace__buffer_t termina__trace__buffer
 extern termina__trace__header_t termina__trace__header;
 
 /**
- * @brief Writes the descriptor of the trace and empties its buffers.
+ * @brief Writes the descriptor of the trace, empties its buffers, and writes
+ *        an `UPTIME` item followed by 16 calibration points.
  *
- * Called once at start-up, before any item is produced. The buffers may sit in
- * memory that the loader does not clear.
+ * Called once at start-up, before any other item is produced. The buffers may
+ * sit in memory that the loader does not clear. The calibration points follow
+ * each other with nothing in between, so the gap between two of them is the
+ * cost of a point, which the decoder subtracts from the intervals.
  */
 void termina__trace__init(void);
 

@@ -50,9 +50,6 @@ void termina__rtems__trace__init(termina__error_code_t * const status) {
 
     termina__trace__init();
 
-    // The items of the initialization of the application follow this one.
-    termina__trace__uptime();
-
     if (rtems_timer_create(rtems_build_name('T', 'R', 'C', 'E'),
                            &termina__rtems__trace__timer_id) != RTEMS_SUCCESSFUL) {
 

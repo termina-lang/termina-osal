@@ -47,6 +47,26 @@ void termina__trace__init(void) {
         termina__shared__trace__wraps[core] = 0U;
     }
 
+    termina__trace__uptime();
+
+    // Unrolled: a loop would add its own cost to the gaps between the points.
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+    termina__trace__point(TERMINA__TRACE__POINT__CALIBRATION);
+
     return;
 
 }
