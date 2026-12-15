@@ -20,6 +20,7 @@
 
 #include <pthread.h>
 #include <signal.h>
+#include <time.h>
 #include <unistd.h>
 
 
@@ -76,7 +77,22 @@ void termina__os__time__delay_in(const TimeVal * const time_val) {
 
 }
 
+// Nanoseconds of the monotonic clock.
+static uint64_t termina__posix__time__monotonic_ns(void) {
+
+    struct timespec now;
+
+    (void)clock_gettime(CLOCK_MONOTONIC, &now);
+
+    return ((uint64_t)now.tv_sec * 1000000000U) + (uint64_t)now.tv_nsec;
+
+}
+
 static void * termina__posix__time__tick_task(void * arg) {
+
+    const uint64_t period = (uint64_t)TERMINA__TIME__MICROSECONDS_PER_TICK * 1000U;
+
+    uint64_t next = termina__posix__time__monotonic_ns();
 
     (void)arg;
 
@@ -87,8 +103,30 @@ static void * termina__posix__time__tick_task(void * arg) {
         // Sends SIGALRM to the thread of the current task, which runs the
         // tick handler.
         pthread_kill(current_task->pthread, SIGALRM);
-        // Waits for one tick period.
-        usleep(TERMINA__TIME__MICROSECONDS_PER_TICK);
+
+        // Each tick is due one period after the one before, so the delays in
+        // waking up do not accumulate.
+        next = next + period;
+
+        const uint64_t now = termina__posix__time__monotonic_ns();
+
+        if (now < next) {
+
+            const uint64_t remaining = next - now;
+            const struct timespec delay = {
+                .tv_sec = (time_t)(remaining / 1000000000U),
+                .tv_nsec = (long)(remaining % 1000000000U)
+            };
+
+            (void)nanosleep(&delay, NULL);
+
+        } else if ((now - next) >= period) {
+
+            // A stop of the process, as under a debugger, leaves the ticks
+            // missed behind instead of firing them in a burst.
+            next = now;
+
+        }
 
     }
 
