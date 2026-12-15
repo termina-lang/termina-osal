@@ -1,0 +1,59 @@
+/**
+ * @file
+ * @ingroup termina__osal__os
+ *
+ * @brief Start of the trace on RTEMS and the timer that writes the UPTIME
+ *        items.
+ */
+
+#include <rtems.h>
+
+#include "config.h"
+
+#include <termina.h>
+#include <termina/os/rtems/trace.h>
+
+// Timer that writes an UPTIME item at each tick.
+static rtems_id termina__rtems__trace__timer_id;
+
+// Runs inside the clock interrupt, writes the UPTIME item and arms the timer
+// for the next tick.
+static void termina__rtems__trace__tick(rtems_id timer_id, void * arg) {
+
+    (void)arg;
+
+    termina__trace__uptime();
+
+    if (rtems_timer_fire_after(timer_id, 1U, termina__rtems__trace__tick, NULL) != RTEMS_SUCCESSFUL) {
+        termina__except__runtime_failure(0U, termina__runtime_operation__timer_arm,
+                                         termina__error__timer_arm);
+    }
+
+    return;
+
+}
+
+void termina__rtems__trace__init(termina__error_code_t * const status) {
+
+    *status = termina__error__none;
+
+    termina__trace__init();
+
+    // The items of the initialization of the application follow this one.
+    termina__trace__uptime();
+
+    if (rtems_timer_create(rtems_build_name('T', 'R', 'C', 'E'),
+                           &termina__rtems__trace__timer_id) != RTEMS_SUCCESSFUL) {
+
+        *status = termina__error__os_failure;
+
+    } else if (rtems_timer_fire_after(termina__rtems__trace__timer_id, 1U,
+                                      termina__rtems__trace__tick, NULL) != RTEMS_SUCCESSFUL) {
+
+        *status = termina__error__timer_arm;
+
+    }
+
+    return;
+
+}

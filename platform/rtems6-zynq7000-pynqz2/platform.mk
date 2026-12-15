@@ -46,6 +46,11 @@ ifeq ($(TERMINA_TEST),1)
 OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/shared/src/test/*.c)
 OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/os/rtems/src/test/*.c)
 endif
+# Trace recorder, only in a traced build (TERMINA_TRACE=1 from the generated Makefile)
+ifeq ($(TERMINA_TRACE),1)
+OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/shared/src/trace/*.c)
+OSAL_SRCS+=$(wildcard $(TERMINA_OSAL_DIR)/os/rtems/src/trace/*.c)
+endif
 
 # Compilation flags
 

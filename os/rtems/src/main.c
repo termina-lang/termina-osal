@@ -13,6 +13,10 @@
 #include <termina.h>
 #include <termina/os/rtems/except.h>
 
+#if defined(TERMINA__TRACE)
+#include <termina/os/rtems/trace.h>
+#endif
+
 #define TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER CONFIGURE_MESSAGE_BUFFERS_FOR_QUEUE
 
 #define CONFIGURE_MAXIMUM_TASKS (TERMINA__APP_CONFIG__TASKS + 1)
@@ -25,7 +29,12 @@
 #define CONFIGURE_EXTRA_TASK_STACKS \
     (TERMINA__APP_CONFIG__TASK_STACK_MEMORY - (TERMINA__APP_CONFIG__TASKS * CONFIGURE_MINIMUM_TASK_STACK_SIZE))
 #define CONFIGURE_MAXIMUM_MESSAGE_QUEUES (TERMINA__APP_CONFIG__MESSAGE_QUEUES)
+#if defined(TERMINA__TRACE)
+// One more timer writes the UPTIME items of the trace
+#define CONFIGURE_MAXIMUM_TIMERS (TERMINA__APP_CONFIG__PERIODIC_TIMERS + 1)
+#else
 #define CONFIGURE_MAXIMUM_TIMERS (TERMINA__APP_CONFIG__PERIODIC_TIMERS)
+#endif
 #define CONFIGURE_MAXIMUM_SEMAPHORES (TERMINA__APP_CONFIG__MUTEXES)
 
 #define CONFIGURE_MESSAGE_BUFFER_MEMORY TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY
@@ -64,11 +73,17 @@ rtems_task Init(rtems_task_argument _ignored) {
 
     (void)_ignored;
 
+#if defined(TERMINA__TRACE)
+    termina__rtems__trace__init(&status);
+#endif
+
 #if defined(TERMINA__TEST)
     termina__test__init();
 #endif
 
-    termina__app__init(&status);
+    if (termina__error__none == status) {
+        termina__app__init(&status);
+    }
 
     if (termina__error__none != status) {
 
