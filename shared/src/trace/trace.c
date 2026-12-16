@@ -20,7 +20,7 @@ _Static_assert((uint64_t)TERMINA__TIME__MICROSECONDS_PER_TICK * TERMINA__PLATFOR
 
 TERMINA__TRACE__PLACEMENT termina__trace__buffer_t termina__trace__buffers[TERMINA__PLATFORM__CORES];
 
-termina__trace__header_t termina__trace__header;
+TERMINA__TRACE__PLACEMENT termina__trace__header_t termina__trace__header;
 
 // Value of the counter at the last UPTIME item of each core.
 static uint32_t termina__shared__trace__last[TERMINA__PLATFORM__CORES];

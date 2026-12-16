@@ -101,7 +101,7 @@ typedef struct {
 extern TERMINA__TRACE__PLACEMENT termina__trace__buffer_t termina__trace__buffers[TERMINA__PLATFORM__CORES];
 
 /** @brief Descriptor of the trace, written by termina__trace__init(). */
-extern termina__trace__header_t termina__trace__header;
+extern TERMINA__TRACE__PLACEMENT termina__trace__header_t termina__trace__header;
 
 /**
  * @brief Writes the descriptor of the trace, empties its buffers, and writes
