@@ -1,0 +1,48 @@
+// Resource whose procedure runs the same code at every call, for the tests of the costs of the platform
+
+interface ISpin {
+    procedure spin(&mut self);
+};
+
+resource class CSpin provides ISpin {
+
+    acc : u32;
+
+    procedure spin(&mut self) {
+        var sum : u32 = self->acc;
+        for i : u32 in 0 : u32 .. 10000 : u32 {
+            sum = (sum + i) % 1000000 : u32;
+        }
+        self->acc = sum;
+        return;
+    }
+
+};
+
+handler class CStarter {
+
+    init_ev : sink TimeVal triggers go;
+    start_out : out TimeVal;
+
+    action go(&priv self, now : TimeVal) {
+        self->start_out.send(now);
+        return;
+    }
+
+};
+
+task class CSpinner {
+
+    start_in : in TimeVal triggers start;
+    spinner : access ISpin;
+    scn : access TestScenario;
+
+    action start(&priv self, _now : TimeVal) {
+        for i : u32 in 0 : u32 .. 20000 : u32 {
+            self->spinner.spin();
+        }
+        self->scn.finish();
+        return;
+    }
+
+};

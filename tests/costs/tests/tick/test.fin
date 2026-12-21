@@ -1,0 +1,12 @@
+// Test C, tick alone: the ticks fall between the points of a procedure that runs the same code at every call
+
+import costs.spin;
+
+channel start_channel : MsgQueue<TimeVal, 1>;
+
+handler starter : CStarter = { init_ev <- system_init, start_out -> start_channel };
+
+resource spin : CSpin = { acc = 0 : u32 };
+
+#[priority(10)]
+task spinner : CSpinner = { start_in <- start_channel, spinner <-> spin, scn <-> test_scenario };

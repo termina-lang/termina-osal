@@ -1,0 +1,15 @@
+project:
+  name: costs
+  version: 0.1.0
+  manifest-version: 1
+
+exports:
+  - costs
+
+tests:
+  tick:
+    platforms: [rtems6-zynq7000-pynqz2, posix-gcc]
+    timeout: 30
+  timers:
+    platforms: [rtems6-zynq7000-pynqz2, posix-gcc]
+    timeout: 30
