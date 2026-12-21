@@ -51,6 +51,8 @@ static void termina__posix__timer__handler_connection_handler(
         .port_id = 0 // A handler has a single sink port, whose identifier is 0.
     };
 
+    termina__trace__event(&event);
+
     timer->connection.handler.handler_action(&event,
                                              timer->connection.handler.handler_object,
                                              *scheduled_time);

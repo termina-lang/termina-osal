@@ -152,9 +152,7 @@ static void termina__posix__time__tick(void) {
     // Increments the tick counter.
     ticks = ticks + 1;
 
-#if defined(TERMINA__TRACE)
     termina__trace__uptime();
-#endif
 
     // Converts the tick counter to a time value.
     termina__posix__time__get_current_time(&current_time);
@@ -222,7 +220,9 @@ void termina__posix__time__tick_handler(int signum) {
     termina__posix__task__disable_scheduling = 1;
 
     // Serves the tick.
+    termina__trace__irq_entry(TERMINA__TRACE__IRQ__CLOCK);
     termina__posix__time__tick();
+    termina__trace__irq_exit(TERMINA__TRACE__IRQ__CLOCK);
 
     termina__posix__task__disable_scheduling = 0;
 

@@ -66,6 +66,8 @@ static void termina__posix__keyboard__irq_task_connection_handler(void) {
 
     termina__shared__interrupt_t * interrupt = &termina__shared__interrupt_object_table[0];
 
+    termina__trace__irq_entry(interrupt_id);
+
     termina__event_t event = {
         .emitter_id = interrupt->emitter_id,
         .owner.type = termina__active_entity__task,
@@ -77,6 +79,8 @@ static void termina__posix__keyboard__irq_task_connection_handler(void) {
                                         &interrupt_id,
                                         interrupt->connection.task.task_msg_queue_id,
                                         &event, 0U);
+
+    termina__trace__irq_exit(interrupt_id);
 
 }
 
@@ -95,8 +99,13 @@ static void termina__posix__keyboard__irq_handler_connection_handler(void) {
         .port_id = 0 // A handler has a single sink port, whose identifier is 0.
     };
 
+    termina__trace__irq_entry(interrupt_id);
+    termina__trace__event(&event);
+
     interrupt->connection.handler.handler_action(&event,
                 interrupt->connection.handler.handler_object, interrupt_id);
+
+    termina__trace__irq_exit(interrupt_id);
 
 }
 

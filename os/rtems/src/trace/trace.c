@@ -23,12 +23,16 @@ static void termina__rtems__trace__tick(rtems_id timer_id, void * arg) {
 
     (void)arg;
 
+    termina__trace__irq_entry(TERMINA__TRACE__IRQ__CLOCK);
+
     termina__trace__uptime();
 
     if (rtems_timer_fire_after(timer_id, 1U, termina__rtems__trace__tick, NULL) != RTEMS_SUCCESSFUL) {
         termina__except__runtime_failure(0U, termina__runtime_operation__timer_arm,
                                          termina__error__timer_arm);
     }
+
+    termina__trace__irq_exit(TERMINA__TRACE__IRQ__CLOCK);
 
     return;
 

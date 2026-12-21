@@ -13,9 +13,7 @@
 #include <termina.h>
 #include <termina/os/rtems/except.h>
 
-#if defined(TERMINA__TRACE)
 #include <termina/os/rtems/trace.h>
-#endif
 
 #define TERMINA__APP_CONFIG__MESSAGE_QUEUE_BUFFER CONFIGURE_MESSAGE_BUFFERS_FOR_QUEUE
 
@@ -29,12 +27,7 @@
 #define CONFIGURE_EXTRA_TASK_STACKS \
     (TERMINA__APP_CONFIG__TASK_STACK_MEMORY - (TERMINA__APP_CONFIG__TASKS * CONFIGURE_MINIMUM_TASK_STACK_SIZE))
 #define CONFIGURE_MAXIMUM_MESSAGE_QUEUES (TERMINA__APP_CONFIG__MESSAGE_QUEUES)
-#if defined(TERMINA__TRACE)
-// One more timer writes the UPTIME items of the trace
-#define CONFIGURE_MAXIMUM_TIMERS (TERMINA__APP_CONFIG__PERIODIC_TIMERS + 1)
-#else
-#define CONFIGURE_MAXIMUM_TIMERS (TERMINA__APP_CONFIG__PERIODIC_TIMERS)
-#endif
+#define CONFIGURE_MAXIMUM_TIMERS (TERMINA__APP_CONFIG__PERIODIC_TIMERS + TERMINA__RTEMS__TRACE__TIMERS)
 #define CONFIGURE_MAXIMUM_SEMAPHORES (TERMINA__APP_CONFIG__MUTEXES)
 
 #define CONFIGURE_MESSAGE_BUFFER_MEMORY TERMINA__APP_CONFIG__MESSAGE_BUFFER_MEMORY
@@ -53,14 +46,8 @@
 
 // Fatal errors of RTEMS enter the fatal path of the runtime, and in a traced
 // build the thread switches are recorded
-#if defined(TERMINA__TRACE)
 #define CONFIGURE_INITIAL_EXTENSIONS \
-    { .fatal = termina__rtems__except__fatal_extension, \
-      .thread_switch = termina__rtems__trace__thread_switch }
-#else
-#define CONFIGURE_INITIAL_EXTENSIONS \
-    { .fatal = termina__rtems__except__fatal_extension }
-#endif
+    { .fatal = termina__rtems__except__fatal_extension, TERMINA__RTEMS__TRACE__EXTENSIONS }
 
 #define CONFIGURE_INIT
 
@@ -80,9 +67,7 @@ rtems_task Init(rtems_task_argument _ignored) {
 
     (void)_ignored;
 
-#if defined(TERMINA__TRACE)
     termina__rtems__trace__init(&status);
-#endif
 
 #if defined(TERMINA__TEST)
     termina__test__init();

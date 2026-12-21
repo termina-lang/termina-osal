@@ -46,6 +46,12 @@
  */
 #define TERMINA__TRACE__POINT__CALIBRATION 0U
 
+/**
+ * @brief Vector of the interrupt entries and exits around the routines that
+ *        run inside the interrupt of the clock, which no vector takes.
+ */
+#define TERMINA__TRACE__IRQ__CLOCK 0xFFFFFFFFU
+
 _Static_assert((TERMINA__TRACE__ITEMS & (TERMINA__TRACE__ITEMS - 1U)) == 0U,
                "TERMINA__TRACE__ITEMS must be a power of two");
 

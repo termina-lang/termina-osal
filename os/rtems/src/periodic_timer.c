@@ -79,6 +79,8 @@ static void termina__rtems__timer__task_connection_handler(
     termina__shared__periodic_timer_t * timer = (termina__shared__periodic_timer_t *)input;
     termina__rtems__periodic_timer_t * rtems_timer = termina__rtems__timer__get_timer(timer->timer_id);
 
+    termina__trace__irq_entry(TERMINA__TRACE__IRQ__CLOCK);
+
     termina__event_t event = {
         .emitter_id = timer->emitter_id,
         .owner.type = termina__active_entity__task,
@@ -105,6 +107,8 @@ static void termina__rtems__timer__task_connection_handler(
 
     }
 
+    termina__trace__irq_exit(TERMINA__TRACE__IRQ__CLOCK);
+
 }
 
 static void termina__rtems__timer__handler_connection_handler(
@@ -113,6 +117,8 @@ static void termina__rtems__timer__handler_connection_handler(
     termina__shared__periodic_timer_t * timer = (termina__shared__periodic_timer_t *)input;
     termina__rtems__periodic_timer_t * rtems_timer = termina__rtems__timer__get_timer(timer->timer_id);
 
+    termina__trace__irq_entry(TERMINA__TRACE__IRQ__CLOCK);
+
     termina__event_t event = {
         .emitter_id = timer->emitter_id,
         .owner.type = termina__active_entity__handler,
@@ -120,9 +126,7 @@ static void termina__rtems__timer__handler_connection_handler(
         .port_id = 0 // A handler has a single sink port, whose identifier is 0.
     };
 
-#if defined(TERMINA__TRACE)
     termina__trace__event(&event);
-#endif
 
     timer->connection.handler.handler_action(&event,
                                              timer->connection.handler.handler_object,
@@ -141,6 +145,8 @@ static void termina__rtems__timer__handler_connection_handler(
                                          termina__error__timer_arm);
 
     }
+
+    termina__trace__irq_exit(TERMINA__TRACE__IRQ__CLOCK);
 
 }
 
