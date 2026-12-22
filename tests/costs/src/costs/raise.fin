@@ -1,0 +1,54 @@
+// Resource that raises an interrupt by software and waits until it has been taken, for the test of the interrupt switch
+
+import costs.spin;
+
+interface IRaiser {
+    procedure raise(&mut self);
+};
+
+resource class CRaiser provides IRaiser {
+
+    // Register of the interrupt controller that marks the interrupt as pending, and reads back its pending bit
+    pending : loc u32;
+    mask : u32;
+
+    procedure raise(&mut self) {
+        self->pending = self->mask;
+        var waiting : bool = true;
+        for i : u32 in 0 : u32 .. 1000 : u32 while waiting {
+            let current : u32 = self->pending;
+            waiting = (current & self->mask) != 0 : u32;
+        }
+        return;
+    }
+
+};
+
+task class CRaising {
+
+    start_in : in TimeVal triggers start;
+    raiser : access IRaiser;
+    scn : access TestScenario;
+
+    action start(&priv self, _now : TimeVal) {
+        for i : u32 in 0 : u32 .. 2000 : u32 {
+            self->raiser.raise();
+        }
+        self->scn.finish();
+        return;
+    }
+
+};
+
+handler class CCounted {
+
+    irq : sink u32 triggers fire;
+
+    count : u32;
+
+    action fire(&priv self, _vector : u32) {
+        self->count = (self->count + 1 : u32) % 1000000 : u32;
+        return;
+    }
+
+};

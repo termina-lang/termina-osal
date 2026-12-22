@@ -1,0 +1,15 @@
+// Test B on the PYNQ-Z2: the interrupt 61, of the programmable logic, made pending through the GIC (ICDISPR1, bit 29)
+
+import costs.spin;
+import costs.raise;
+
+channel start_channel : MsgQueue<TimeVal, 1>;
+
+handler starter : CStarter = { init_ev <- system_init, start_out -> start_channel };
+
+resource raiser : CRaiser = { pending @ 0xF8F01204, mask = 0x20000000 : u32 };
+
+handler counted : CCounted = { irq <- fpga_0_irq, count = 0 : u32 };
+
+#[priority(10)]
+task raising : CRaising = { start_in <- start_channel, raiser <-> raiser, scn <-> test_scenario };
