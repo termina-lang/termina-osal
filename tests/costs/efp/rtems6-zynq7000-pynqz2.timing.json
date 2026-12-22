@@ -2,6 +2,15 @@
     "format": 1,
     "platform": "rtems6-zynq7000-pynqz2",
     "values": {
+        "context-switch": {
+            "samples": 7998,
+            "worst": 1.563076923076923e-6,
+            "mean": 8.278154153923096e-7,
+            "best": 5.815384615384615e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-context_switch-rtems6-zynq7000-pynqz2-2026-12-22T16-23-49"
+        },
         "isr-switch": {
             "samples": 3998,
             "worst": 1.1846153846153846e-6,

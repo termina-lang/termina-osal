@@ -1,0 +1,21 @@
+// Test A, send: a sender whose send hands over the processor to its receiver, and one of more priority that gives the send alone
+
+import costs.switch;
+
+emitter timer_high : PeriodicTimer = { period = { tv_sec = 0 : u32, tv_usec = 10000 : u32 } : TimeVal } : PeriodicTimer;
+emitter timer_low : PeriodicTimer = { period = { tv_sec = 0 : u32, tv_usec = 10000 : u32 } : TimeVal } : PeriodicTimer;
+
+channel alone_channel : MsgQueue<u32, 1>;
+channel handed_channel : MsgQueue<u32, 1>;
+
+#[priority(5)]
+task sender_high : CSender = { timer <- timer_high, ping_out -> alone_channel, count = 0 : u32 };
+
+#[priority(10)]
+task receiver_high : CReceiver = { ping_in <- handed_channel, scn <-> test_scenario, last = 0 : u32 };
+
+#[priority(20)]
+task sender_low : CSender = { timer <- timer_low, ping_out -> handed_channel, count = 0 : u32 };
+
+#[priority(30)]
+task receiver_low : CReceiver = { ping_in <- alone_channel, scn <-> test_scenario, last = 1000 : u32 };

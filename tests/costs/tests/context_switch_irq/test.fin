@@ -1,0 +1,17 @@
+// Test A, interrupt, on the PYNQ-Z2: the interrupt 61, made pending through the GIC as in the test B, wakes a task of more priority
+
+import costs.spin;
+import costs.raise;
+import costs.switch;
+
+channel start_channel : MsgQueue<TimeVal, 1>;
+
+handler starter : CStarter = { init_ev <- system_init, start_out -> start_channel };
+
+resource raiser : CRaiser = { pending @ 0xF8F01204, mask = 0x20000000 : u32 };
+
+#[priority(10)]
+task woken : CWoken = { irq <- fpga_0_irq, count = 0 : u32 };
+
+#[priority(20)]
+task raising : CRaising = { start_in <- start_channel, raiser <-> raiser, scn <-> test_scenario };

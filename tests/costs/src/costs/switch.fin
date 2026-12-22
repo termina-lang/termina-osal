@@ -1,0 +1,46 @@
+// Tasks that hand over the processor with a send or with an interrupt, for the test of the context switch
+
+task class CSender {
+
+    timer : sink TimeVal triggers ping;
+    ping_out : out u32;
+
+    count : u32;
+
+    action ping(&priv self, _now : TimeVal) {
+        self->count = (self->count + 1 : u32) % 1000000 : u32;
+        self->ping_out.send(self->count);
+        return;
+    }
+
+};
+
+task class CReceiver {
+
+    ping_in : in u32 triggers pong;
+    scn : access TestScenario;
+
+    // Number of the message that ends the test, which no message has when it is 0
+    last : u32;
+
+    action pong(&priv self, n : u32) {
+        if (n == self->last) {
+            self->scn.finish();
+        }
+        return;
+    }
+
+};
+
+task class CWoken {
+
+    irq : sink u32 triggers fire;
+
+    count : u32;
+
+    action fire(&priv self, _vector : u32) {
+        self->count = (self->count + 1 : u32) % 1000000 : u32;
+        return;
+    }
+
+};
