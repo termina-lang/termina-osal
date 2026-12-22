@@ -1,0 +1,24 @@
+{
+    "format": 1,
+    "platform": "rtems6-zynq7000-pynqz2",
+    "values": {
+        "isr-switch": {
+            "samples": 3998,
+            "worst": 1.1846153846153846e-6,
+            "mean": 2.6115288413437485e-7,
+            "best": 2.4307692307692307e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-isr_switch-rtems6-zynq7000-pynqz2-2026-12-22T01-24-58"
+        },
+        "tick": {
+            "samples": 1488,
+            "worst": 3.203076923076923e-6,
+            "mean": 1.1137613730355663e-6,
+            "best": 1.0430769230769231e-6,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-timers-rtems6-zynq7000-pynqz2-2026-12-22T01-23-51"
+        }
+    }
+}
