@@ -18,6 +18,7 @@ static void termina__test__checks__verdict(const termina__event_t * const termin
                                            const _Bool passed,
                                            const termina__test__tag_t tag,
                                            const void * const where,
+                                           const size_t * const index,
                                            const void * const actual,
                                            const void * const expected,
                                            const size_t size) {
@@ -29,7 +30,7 @@ static void termina__test__checks__verdict(const termina__event_t * const termin
     if (passed) {
         termina__shared__test__pass();
     } else {
-        termina__shared__test__fail(tag, where, actual, expected, size);
+        termina__shared__test__fail(tag, where, index, actual, expected, size);
     }
 
     termina__resource__unlock(&termina__ev->owner, &self->_lock_type);
@@ -43,7 +44,7 @@ void TestChecksEntry__check(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, cond,
-                                   termina__test__tag__fail_check, where,
+                                   termina__test__tag__fail_check, where, NULL,
                                    NULL, NULL, 0U);
 
 }
@@ -55,7 +56,7 @@ void TestChecksEntry__check_eq_u8(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_u8, where,
+                                   termina__test__tag__fail_check_eq_u8, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -67,7 +68,7 @@ void TestChecksEntry__check_eq_u16(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_u16, where,
+                                   termina__test__tag__fail_check_eq_u16, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -79,7 +80,7 @@ void TestChecksEntry__check_eq_u32(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_u32, where,
+                                   termina__test__tag__fail_check_eq_u32, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -91,7 +92,7 @@ void TestChecksEntry__check_eq_u64(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_u64, where,
+                                   termina__test__tag__fail_check_eq_u64, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -103,7 +104,7 @@ void TestChecksEntry__check_eq_i8(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_i8, where,
+                                   termina__test__tag__fail_check_eq_i8, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -115,7 +116,7 @@ void TestChecksEntry__check_eq_i16(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_i16, where,
+                                   termina__test__tag__fail_check_eq_i16, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -127,7 +128,7 @@ void TestChecksEntry__check_eq_i32(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_i32, where,
+                                   termina__test__tag__fail_check_eq_i32, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -139,7 +140,7 @@ void TestChecksEntry__check_eq_i64(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_i64, where,
+                                   termina__test__tag__fail_check_eq_i64, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -151,7 +152,7 @@ void TestChecksEntry__check_eq_usize(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_usize, where,
+                                   termina__test__tag__fail_check_eq_usize, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -163,7 +164,7 @@ void TestChecksEntry__check_eq_bool(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_bool, where,
+                                   termina__test__tag__fail_check_eq_bool, where, NULL,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -175,7 +176,150 @@ void TestChecksEntry__check_eq_char(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
-                                   termina__test__tag__fail_check_eq_char, where,
+                                   termina__test__tag__fail_check_eq_char, where, NULL,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_u8_at(const termina__event_t * const termina__ev,
+                                     void * const termina__this,
+                                     const size_t index,
+                                     const uint8_t actual, const uint8_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_u8_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_u16_at(const termina__event_t * const termina__ev,
+                                      void * const termina__this,
+                                      const size_t index,
+                                      const uint16_t actual, const uint16_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_u16_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_u32_at(const termina__event_t * const termina__ev,
+                                      void * const termina__this,
+                                      const size_t index,
+                                      const uint32_t actual, const uint32_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_u32_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_u64_at(const termina__event_t * const termina__ev,
+                                      void * const termina__this,
+                                      const size_t index,
+                                      const uint64_t actual, const uint64_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_u64_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_i8_at(const termina__event_t * const termina__ev,
+                                     void * const termina__this,
+                                     const size_t index,
+                                     const int8_t actual, const int8_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_i8_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_i16_at(const termina__event_t * const termina__ev,
+                                      void * const termina__this,
+                                      const size_t index,
+                                      const int16_t actual, const int16_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_i16_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_i32_at(const termina__event_t * const termina__ev,
+                                      void * const termina__this,
+                                      const size_t index,
+                                      const int32_t actual, const int32_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_i32_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_i64_at(const termina__event_t * const termina__ev,
+                                      void * const termina__this,
+                                      const size_t index,
+                                      const int64_t actual, const int64_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_i64_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_usize_at(const termina__event_t * const termina__ev,
+                                        void * const termina__this,
+                                        const size_t index,
+                                        const size_t actual, const size_t expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_usize_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_bool_at(const termina__event_t * const termina__ev,
+                                       void * const termina__this,
+                                       const size_t index,
+                                       const _Bool actual, const _Bool expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_bool_at, where, &index,
+                                   &actual, &expected, sizeof(actual));
+
+}
+
+void TestChecksEntry__check_eq_char_at(const termina__event_t * const termina__ev,
+                                       void * const termina__this,
+                                       const size_t index,
+                                       const char actual, const char expected) {
+
+    const void * const where = __builtin_return_address(0);
+
+    termina__test__checks__verdict(termina__ev, termina__this, actual == expected,
+                                   termina__test__tag__fail_check_eq_char_at, where, &index,
                                    &actual, &expected, sizeof(actual));
 
 }
@@ -240,11 +384,11 @@ void TestChecksEntry__check_elapsed(const termina__event_t * const termina__ev,
 
     termina__resource__lock(&termina__ev->owner, &self->_lock_type);
 
-    if (!termina__test__checks__timed()) {
+    if (false == termina__test__checks__timed()) {
         termina__shared__test__measure(termina__test__tag__elapsed, where,
                                        &elapsed, &max, sizeof(TimeVal));
     } else if (exceeded) {
-        termina__shared__test__fail(termina__test__tag__fail_check_elapsed, where,
+        termina__shared__test__fail(termina__test__tag__fail_check_elapsed, where, NULL,
                                     &elapsed, &max, sizeof(TimeVal));
     } else {
         termina__shared__test__pass();
@@ -260,7 +404,7 @@ void TestChecksEntry__fail(const termina__event_t * const termina__ev,
     const void * const where = __builtin_return_address(0);
 
     termina__test__checks__verdict(termina__ev, termina__this, false,
-                                   termina__test__tag__fail_fail, where,
+                                   termina__test__tag__fail_fail, where, NULL,
                                    NULL, NULL, 0U);
 
 }

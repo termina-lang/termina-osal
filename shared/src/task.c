@@ -22,7 +22,7 @@ void termina__task__init(const termina__id_t task_id,
 
     *status = termina__error__none;
 
-    if (!termina__shared__task__is_valid_id(task_id)) {
+    if (false == termina__shared__task__is_valid_id(task_id)) {
 
         *status = termina__error__invalid_id;
 
@@ -78,7 +78,7 @@ void termina__task__reset_priority(termina__error_code_t * const status) {
 
     termina__id_t task_id = termina__os__task__current_id();
 
-    if (!termina__shared__task__is_valid_id(task_id)) {
+    if (false == termina__shared__task__is_valid_id(task_id)) {
 
         *status = termina__error__invalid_id;
 

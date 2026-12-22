@@ -13,6 +13,14 @@ Patch versions on either side are interchangeable.
 
 ## [Unreleased]
 
+### Fixed
+
+- The handler of `system_except` of a test build wrote the record of an
+  `EArraySliceInvalidRange` 8 bytes past its buffer on a platform of 64 bits,
+  `posix-gcc`. In the release profile the C library ended the process, and
+  the test reported the case as ended without the record of an exception.
+  The buffer now holds the largest variant of `Exception` on any platform.
+
 ## [0.8.1] - 2026-11-27
 
 ### Changed

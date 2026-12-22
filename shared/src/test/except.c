@@ -13,11 +13,11 @@
 #include <string.h>
 
 /**
- * @brief Size of the longest `EXCEPTION` record: the tag, the task, the
- *        variant and the fields of `EProcessorFault`.
+ * @brief Size that holds any `EXCEPTION` record: the tag, the task, the
+ *        variant and the fields of the largest variant of `Exception`.
  */
 #define TERMINA__TEST__EXCEPTION_RECORD_SIZE \
-    (1U + sizeof(termina__id_t) + 1U + (2U * sizeof(uint32_t)) + (2U * sizeof(size_t)))
+    (1U + sizeof(termina__id_t) + 1U + sizeof(Exception))
 
 static void termina__test__except__put(uint8_t * const record,
                                        size_t * const offset,

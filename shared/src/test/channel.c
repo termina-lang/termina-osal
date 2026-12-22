@@ -68,7 +68,7 @@ void termina__test__channel__take(const termina__event_t * const termina__ev,
 
         }
 
-        if (!message_received) {
+        if (false == message_received) {
 
             // An event without its message leaves the two queues out of step.
             termina__except__msg_queue_recv_error(self->channel_msg_queue_id,

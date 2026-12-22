@@ -30,17 +30,20 @@ void termina__shared__test__pass(void);
 /**
  * @brief Counts a check that failed and writes its record.
  *
- * The record carries the tag, the last step, the address of the call and,
- * when `size` is not zero, the value obtained and the value expected.
+ * The record carries the tag, the last step, the address of the call, the
+ * index when there is one and, when `size` is not zero, the value obtained
+ * and the value expected.
  *
  * @param[in]  tag       Tag of the failure.
  * @param[in]  where     Return address of the check.
+ * @param[in]  index     Pointer to the index of the check, or `NULL`.
  * @param[in]  actual    Pointer to the value obtained, or `NULL`.
  * @param[in]  expected  Pointer to the value expected, or `NULL`.
  * @param[in]  size      Bytes of each value, at most `sizeof(TimeVal)`.
  */
 void termina__shared__test__fail(const termina__test__tag_t tag,
                                  const void * const where,
+                                 const size_t * const index,
                                  const void * const actual,
                                  const void * const expected,
                                  const size_t size);
