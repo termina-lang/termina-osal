@@ -1,0 +1,69 @@
+// Users of a resource and of a pool, for the tests of the lock, the unlock, the alloc and the free of each type of lock
+
+interface ITouch {
+    procedure touch(&mut self);
+};
+
+resource class CTouched provides ITouch {
+
+    count : u32;
+
+    procedure touch(&mut self) {
+        self->count = (self->count + 1 : u32) % 1000000 : u32;
+        return;
+    }
+
+};
+
+task class CUser {
+
+    timer : sink TimeVal triggers use;
+    touched : access ITouch;
+    cell_pool : access Allocator<u32>;
+    scn : access TestScenario;
+
+    count : u32;
+    // Number of the activation that ends the test, which no activation has when it is 0
+    last : u32;
+
+    action use(&priv self, _now : TimeVal) {
+        self->touched.touch();
+        var cell : Option<box u32>;
+        self->cell_pool.alloc(&out cell);
+        match cell {
+            case Some(b) => {
+                self->cell_pool.free(b);
+            }
+            case None => {
+            }
+        }
+        self->count = (self->count + 1 : u32) % 1000000 : u32;
+        if (self->count == self->last) {
+            self->scn.finish();
+        }
+        return;
+    }
+
+};
+
+handler class CHandlerUser {
+
+    timer : sink TimeVal triggers use;
+    touched : access ITouch;
+    cell_pool : access Allocator<u32>;
+
+    action use(&priv self, _now : TimeVal) {
+        self->touched.touch();
+        var cell : Option<box u32>;
+        self->cell_pool.alloc(&out cell);
+        match cell {
+            case Some(b) => {
+                self->cell_pool.free(b);
+            }
+            case None => {
+            }
+        }
+        return;
+    }
+
+};

@@ -2,6 +2,33 @@
     "format": 1,
     "platform": "rtems6-zynq7000-pynqz2",
     "values": {
+        "alloc-irq": {
+            "samples": 4000,
+            "worst": 5.353846153846154e-7,
+            "mean": 1.520753846153846e-7,
+            "best": 1.3846153846153846e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_irq-rtems6-zynq7000-pynqz2-2026-12-26T08-30-49"
+        },
+        "alloc-mutex": {
+            "samples": 4000,
+            "worst": 1.7415384615384616e-6,
+            "mean": 1.1816100000000001e-6,
+            "best": 8.123076923076923e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_mutex-rtems6-zynq7000-pynqz2-2026-12-26T08-28-58"
+        },
+        "alloc-none": {
+            "samples": 2000,
+            "worst": 4.892307692307692e-7,
+            "mean": 9.386307692307693e-8,
+            "best": 8.0e-8,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_none-rtems6-zynq7000-pynqz2-2026-12-26T08-29-56"
+        },
         "context-switch": {
             "samples": 17998,
             "worst": 1.6092307692307692e-6,
@@ -20,6 +47,33 @@
             "osal": "0.8.1",
             "run": "test-event_reception-rtems6-zynq7000-pynqz2-2026-12-26T07-27-45"
         },
+        "free-irq": {
+            "samples": 4000,
+            "worst": 6.0e-7,
+            "mean": 2.1083692307692307e-7,
+            "best": 1.7846153846153845e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_irq-rtems6-zynq7000-pynqz2-2026-12-26T08-30-49"
+        },
+        "free-mutex": {
+            "samples": 4000,
+            "worst": 1.7692307692307693e-6,
+            "mean": 1.20087e-6,
+            "best": 8.615384615384615e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_mutex-rtems6-zynq7000-pynqz2-2026-12-26T08-30-22"
+        },
+        "free-none": {
+            "samples": 2000,
+            "worst": 5.569230769230769e-7,
+            "mean": 1.6781846153846155e-7,
+            "best": 1.2307692307692308e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_none-rtems6-zynq7000-pynqz2-2026-12-26T08-28-26"
+        },
         "isr-switch": {
             "samples": 3998,
             "worst": 1.1846153846153846e-6,
@@ -29,6 +83,33 @@
             "osal": "0.8.1",
             "run": "test-isr_switch-rtems6-zynq7000-pynqz2-2026-12-22T01-24-58"
         },
+        "lock-irq": {
+            "samples": 4000,
+            "worst": 4.553846153846154e-7,
+            "mean": 6.772153846153845e-8,
+            "best": 5.230769230769231e-8,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_irq-rtems6-zynq7000-pynqz2-2026-12-26T08-30-49"
+        },
+        "lock-mutex": {
+            "samples": 4000,
+            "worst": 1.873846153846154e-6,
+            "mean": 6.674469230769231e-7,
+            "best": 4.892307692307692e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_mutex-rtems6-zynq7000-pynqz2-2026-12-26T08-28-58"
+        },
+        "lock-none": {
+            "samples": 2000,
+            "worst": 3.723076923076923e-7,
+            "mean": 3.201384615384615e-8,
+            "best": 1.846153846153846e-8,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_none-rtems6-zynq7000-pynqz2-2026-12-26T08-28-26"
+        },
         "tick": {
             "samples": 1488,
             "worst": 3.203076923076923e-6,
@@ -37,6 +118,33 @@
             "termina": "0.8.0",
             "osal": "0.8.1",
             "run": "test-timers-rtems6-zynq7000-pynqz2-2026-12-22T01-23-51"
+        },
+        "unlock-irq": {
+            "samples": 4000,
+            "worst": 4.0e-7,
+            "mean": 6.144307692307693e-8,
+            "best": 4.0e-8,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_irq-rtems6-zynq7000-pynqz2-2026-12-26T08-29-29"
+        },
+        "unlock-mutex": {
+            "samples": 4000,
+            "worst": 1.3446153846153846e-6,
+            "mean": 6.494046153846153e-7,
+            "best": 4.676923076923077e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_mutex-rtems6-zynq7000-pynqz2-2026-12-26T08-30-22"
+        },
+        "unlock-none": {
+            "samples": 2000,
+            "worst": 4.123076923076923e-7,
+            "mean": 3.223230769230769e-8,
+            "best": 1.846153846153846e-8,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-lock_none-rtems6-zynq7000-pynqz2-2026-12-26T08-28-26"
         }
     }
 }
