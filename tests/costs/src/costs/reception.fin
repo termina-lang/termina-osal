@@ -1,0 +1,25 @@
+// Task that sends a message to itself, for the test of the reception of an event that is already in its queue
+
+task class CSelfSender {
+
+    timer : sink TimeVal triggers first;
+    loop_out : out u32;
+    loop_in : in u32 triggers second;
+    scn : access TestScenario;
+
+    count : u32;
+
+    action first(&priv self, _now : TimeVal) {
+        self->count = (self->count + 1 : u32) % 1000000 : u32;
+        self->loop_out.send(self->count);
+        return;
+    }
+
+    action second(&priv self, n : u32) {
+        if (n == 1000 : u32) {
+            self->scn.finish();
+        }
+        return;
+    }
+
+};

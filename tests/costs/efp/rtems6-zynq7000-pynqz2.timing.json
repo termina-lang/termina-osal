@@ -11,6 +11,15 @@
             "osal": "0.8.1",
             "run": "test-context_switch-rtems6-zynq7000-pynqz2-2026-12-23T09-20-27"
         },
+        "event-reception": {
+            "samples": 2000,
+            "worst": 6.584615384615385e-7,
+            "mean": 2.892938461538461e-7,
+            "best": 2.4615384615384616e-7,
+            "termina": "0.8.0",
+            "osal": "0.8.1",
+            "run": "test-event_reception-rtems6-zynq7000-pynqz2-2026-12-26T07-27-45"
+        },
         "isr-switch": {
             "samples": 3998,
             "worst": 1.1846153846153846e-6,
