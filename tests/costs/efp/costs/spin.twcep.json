@@ -1,0 +1,90 @@
+{
+    "format": 1,
+    "module": "costs/spin",
+    "members": [
+        {
+            "class": "CSpin",
+            "member": "spin",
+            "hash": "sha256:559cc1db659f20159d72953329edc8938a701d38aefb39eeeff2552a8e8e8024",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "block",
+                            "start": [12, 25],
+                            "end": [16, 24]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [17, 9],
+                            "end": [17, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CStarter",
+            "member": "go",
+            "hash": "sha256:57d0b43358724c9e45db551f36693ca0e381c25cde274203f4aaef09567830b5",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "send",
+                            "port": "start_out",
+                            "start": [28, 9],
+                            "end": [28, 34]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [29, 9],
+                            "end": [29, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CSpinner",
+            "member": "start",
+            "hash": "sha256:060104af9317e4ef3caadb71d9931a8fa49fa9ea03965988c9220e4f30b8e716",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "for",
+                            "from": 0,
+                            "to": 20000,
+                            "start": [41, 9],
+                            "end": [44, 9],
+                            "blocks": [
+                                {
+                                    "kind": "invoke",
+                                    "port": "spinner",
+                                    "procedure": "spin",
+                                    "start": [42, 13],
+                                    "end": [42, 33]
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "syscall",
+                            "function": "finish",
+                            "start": [44, 9],
+                            "end": [44, 27]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [45, 9],
+                            "end": [45, 15]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

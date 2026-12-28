@@ -1,0 +1,86 @@
+{
+    "format": 1,
+    "module": "costs/switch",
+    "members": [
+        {
+            "class": "CSender",
+            "member": "ping",
+            "hash": "sha256:8dbddee973f189f5475e6e98e4db8c2de247b6e45baba71d0b29558e4ac8fa00",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "block",
+                            "start": [11, 24],
+                            "end": [11, 62]
+                        },
+                        {
+                            "kind": "send",
+                            "port": "ping_out",
+                            "start": [12, 9],
+                            "end": [12, 41]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [13, 9],
+                            "end": [13, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CReceiver",
+            "member": "pong",
+            "hash": "sha256:fc302e4f7f116b0ad518486a3832497fcfadb0f7c982032808d4ba6072c257f8",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "if",
+                            "start": [27, 9],
+                            "end": [30, 9],
+                            "blocks": [
+                                {
+                                    "kind": "syscall",
+                                    "function": "finish",
+                                    "start": [28, 13],
+                                    "end": [28, 31]
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [30, 9],
+                            "end": [30, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CWoken",
+            "member": "fire",
+            "hash": "sha256:9d4081eb68c4fe5010586767b7f3b82f6d73e04693b5767707a495d877123b12",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "block",
+                            "start": [42, 24],
+                            "end": [42, 62]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [43, 9],
+                            "end": [43, 15]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

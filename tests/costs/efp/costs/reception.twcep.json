@@ -1,0 +1,64 @@
+{
+    "format": 1,
+    "module": "costs/reception",
+    "members": [
+        {
+            "class": "CSelfSender",
+            "member": "first",
+            "hash": "sha256:ae412199463c8053b4185d6416a434b264b9c5923d64ad0050b8005f526c77c2",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "block",
+                            "start": [13, 24],
+                            "end": [13, 62]
+                        },
+                        {
+                            "kind": "send",
+                            "port": "loop_out",
+                            "start": [14, 9],
+                            "end": [14, 41]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [15, 9],
+                            "end": [15, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CSelfSender",
+            "member": "second",
+            "hash": "sha256:bd3b4d8eda79d5bb2efe6d44f2e6efbf0fdfdd3d8a7654d0873243163fa51c60",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "if",
+                            "start": [19, 9],
+                            "end": [22, 9],
+                            "blocks": [
+                                {
+                                    "kind": "syscall",
+                                    "function": "finish",
+                                    "start": [20, 13],
+                                    "end": [20, 31]
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [22, 9],
+                            "end": [22, 15]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,89 @@
+{
+    "format": 1,
+    "module": "costs/raise",
+    "members": [
+        {
+            "class": "CRaiser",
+            "member": "raise",
+            "hash": "sha256:3dc9d32d8f244a423d76ce04eec6151cd933cb47ce2c93eac05ce006696e9793",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "block",
+                            "start": [16, 25],
+                            "end": [22, 9]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [22, 9],
+                            "end": [22, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CRaising",
+            "member": "start",
+            "hash": "sha256:63748397573ece2478cf87028c7ef13c95f9210e43f388b08d3a2ffb87675467",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "for",
+                            "from": 0,
+                            "to": 2000,
+                            "start": [34, 9],
+                            "end": [37, 9],
+                            "blocks": [
+                                {
+                                    "kind": "invoke",
+                                    "port": "raiser",
+                                    "procedure": "raise",
+                                    "start": [35, 13],
+                                    "end": [35, 33]
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "syscall",
+                            "function": "finish",
+                            "start": [37, 9],
+                            "end": [37, 27]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [38, 9],
+                            "end": [38, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CCounted",
+            "member": "fire",
+            "hash": "sha256:9d4081eb68c4fe5010586767b7f3b82f6d73e04693b5767707a495d877123b12",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "block",
+                            "start": [50, 24],
+                            "end": [50, 62]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [51, 9],
+                            "end": [51, 15]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

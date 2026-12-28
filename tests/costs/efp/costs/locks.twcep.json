@@ -1,0 +1,118 @@
+{
+    "format": 1,
+    "module": "costs/locks",
+    "members": [
+        {
+            "class": "CTouched",
+            "member": "touch",
+            "hash": "sha256:63e296cee58481dce5546ef0a3ddb35e0b4507ec399e2e3108a10520a9fa89d3",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "block",
+                            "start": [12, 24],
+                            "end": [12, 62]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [13, 9],
+                            "end": [13, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CUser",
+            "member": "use",
+            "hash": "sha256:091d6c72b92d8a1575a75c430d841931089fd8cf3b1d1b2945baf763d82006fb",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "alloc",
+                            "port": "cell_pool",
+                            "start": [32, 9],
+                            "end": [32, 41]
+                        },
+                        {
+                            "kind": "case",
+                            "start": [34, 13],
+                            "end": [37, 13],
+                            "blocks": [
+                                {
+                                    "kind": "free",
+                                    "port": "cell_pool",
+                                    "start": [35, 17],
+                                    "end": [35, 40]
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "block",
+                            "start": [40, 24],
+                            "end": [40, 62]
+                        },
+                        {
+                            "kind": "if",
+                            "start": [41, 9],
+                            "end": [44, 9],
+                            "blocks": [
+                                {
+                                    "kind": "syscall",
+                                    "function": "finish",
+                                    "start": [42, 13],
+                                    "end": [42, 31]
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [44, 9],
+                            "end": [44, 15]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "class": "CHandlerUser",
+            "member": "use",
+            "hash": "sha256:971e27e8334520bfa6f75cc1ec11064a323dcb92566062d4b87a25e6c63ae316",
+            "paths": [
+                {
+                    "name": "path0",
+                    "blocks": [
+                        {
+                            "kind": "alloc",
+                            "port": "cell_pool",
+                            "start": [58, 9],
+                            "end": [58, 41]
+                        },
+                        {
+                            "kind": "case",
+                            "start": [60, 13],
+                            "end": [63, 13],
+                            "blocks": [
+                                {
+                                    "kind": "free",
+                                    "port": "cell_pool",
+                                    "start": [61, 17],
+                                    "end": [61, 40]
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "return",
+                            "start": [66, 9],
+                            "end": [66, 15]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
