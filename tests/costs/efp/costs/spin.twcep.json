@@ -5,7 +5,7 @@
         {
             "class": "CSpin",
             "member": "spin",
-            "hash": "sha256:559cc1db659f20159d72953329edc8938a701d38aefb39eeeff2552a8e8e8024",
+            "hash": "sha256:3cd67658f56a049ea6a14fc03f6a1be81855cfd28e7aa6ec5cb3c069ae44b6b8",
             "paths": [
                 {
                     "name": "path0",
@@ -27,7 +27,7 @@
         {
             "class": "CStarter",
             "member": "go",
-            "hash": "sha256:57d0b43358724c9e45db551f36693ca0e381c25cde274203f4aaef09567830b5",
+            "hash": "sha256:a585032ed3c09ac7f89694879067625775f5a9ee290f744277a9905145c57d18",
             "paths": [
                 {
                     "name": "path0",
@@ -50,7 +50,7 @@
         {
             "class": "CSpinner",
             "member": "start",
-            "hash": "sha256:060104af9317e4ef3caadb71d9931a8fa49fa9ea03965988c9220e4f30b8e716",
+            "hash": "sha256:8d146cae1b659e2574aa4fa758f1be6b725541f16103e1f0a45884986ac6e7f6",
             "paths": [
                 {
                     "name": "path0",

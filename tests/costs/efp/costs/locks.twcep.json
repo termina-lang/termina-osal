@@ -5,7 +5,7 @@
         {
             "class": "CTouched",
             "member": "touch",
-            "hash": "sha256:63e296cee58481dce5546ef0a3ddb35e0b4507ec399e2e3108a10520a9fa89d3",
+            "hash": "sha256:5ad889b0c225ad5698874dd3a64704b53e34243b5516add3e5e6c8b1469b39dd",
             "paths": [
                 {
                     "name": "path0",
@@ -27,7 +27,7 @@
         {
             "class": "CUser",
             "member": "use",
-            "hash": "sha256:091d6c72b92d8a1575a75c430d841931089fd8cf3b1d1b2945baf763d82006fb",
+            "hash": "sha256:e74c045650c387ac2395e59990ede214d214da32e05b5d612f31af531703328b",
             "paths": [
                 {
                     "name": "path0",
@@ -81,7 +81,7 @@
         {
             "class": "CHandlerUser",
             "member": "use",
-            "hash": "sha256:971e27e8334520bfa6f75cc1ec11064a323dcb92566062d4b87a25e6c63ae316",
+            "hash": "sha256:f519fa7c5905c5a19ed476610532974c5544f6bf4018f87cc0cb38742c4a314a",
             "paths": [
                 {
                     "name": "path0",
