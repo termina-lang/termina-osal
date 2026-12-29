@@ -24,13 +24,13 @@ tests:
     timeout: 30
     xsdb-init:
       rtems6-zynq7000-pynqz2: assets/xsdb/init.tcl
-    platform-timing: [context-switch]
+    platform-timing: [context-switch, timer-to-task]
   context_switch_irq:
     platforms: [rtems6-zynq7000-pynqz2]
     timeout: 30
     xsdb-init:
       rtems6-zynq7000-pynqz2: assets/xsdb/init.tcl
-    platform-timing: [context-switch]
+    platform-timing: [context-switch, interrupt-to-task]
   event_reception:
     platforms: [rtems6-zynq7000-pynqz2]
     timeout: 30
