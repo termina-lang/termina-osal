@@ -5,7 +5,7 @@
         {
             "class": "CSelfSender",
             "member": "first",
-            "hash": "sha256:3a41cb4a3698dcf4ede830d224ba1f917763cd1c6e53d57bfb49740c88d1081e",
+            "hash": "sha256:f8e8cb49e8981745b2abeca6d1a3ad6125efdcff1194a15b54e16c3e919c57a2",
             "paths": [
                 {
                     "name": "path0",
@@ -33,7 +33,7 @@
         {
             "class": "CSelfSender",
             "member": "second",
-            "hash": "sha256:b4f6039b6ec64906b1451f41d5aba9b43bb293bcf6ed03b36cc3b4b45b20287d",
+            "hash": "sha256:f8e8cb49e8981745b2abeca6d1a3ad6125efdcff1194a15b54e16c3e919c57a2",
             "paths": [
                 {
                     "name": "path0",

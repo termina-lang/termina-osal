@@ -5,7 +5,7 @@
         {
             "class": "CSender",
             "member": "ping",
-            "hash": "sha256:3f3d9595274aa3dbe76eea3707cb2e11b78aba88a9db9cc02cc454e6ca08f621",
+            "hash": "sha256:fe249c3f9c540d8b36c25c4634d5ea67b4ab0458f1f6a28ccbbcd6e3fafe67d4",
             "paths": [
                 {
                     "name": "path0",
@@ -33,7 +33,7 @@
         {
             "class": "CReceiver",
             "member": "pong",
-            "hash": "sha256:f8aaf211cc43b36829ac7678785b1959ccc5d773db93e31445bdccea7258ec8a",
+            "hash": "sha256:fe249c3f9c540d8b36c25c4634d5ea67b4ab0458f1f6a28ccbbcd6e3fafe67d4",
             "paths": [
                 {
                     "name": "path0",
@@ -63,7 +63,7 @@
         {
             "class": "CWoken",
             "member": "fire",
-            "hash": "sha256:7a2a5a5cd7b637129409b9516fc0b1188332e9c5a02e214a33e88abd6ff95cd2",
+            "hash": "sha256:fe249c3f9c540d8b36c25c4634d5ea67b4ab0458f1f6a28ccbbcd6e3fafe67d4",
             "paths": [
                 {
                     "name": "path0",
