@@ -1,0 +1,91 @@
+{
+    "format": 1,
+    "platform": "rtems5-leon3sf-nexysa7",
+    "values": {
+        "alloc-irq": {
+            "worst": 1.2e-4,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "alloc-mutex": {
+            "worst": 1.2e-4,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "alloc-none": {
+            "worst": 1.0e-4,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "context-switch": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "free-irq": {
+            "worst": 1.2e-4,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "free-mutex": {
+            "worst": 1.2e-4,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "free-none": {
+            "worst": 1.0e-4,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "interrupt-to-task": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "isr-switch": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "lock-irq": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "lock-mutex": {
+            "worst": 2.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "lock-none": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "tick": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "timer-to-task": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "unlock-irq": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "unlock-mutex": {
+            "worst": 2.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
+        "unlock-none": {
+            "worst": 1.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        }
+    }
+}
