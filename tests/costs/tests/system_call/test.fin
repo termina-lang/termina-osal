@@ -1,0 +1,10 @@
+// Test of the system calls: a task that reads the clock of the system at each activation
+
+import costs.syscall;
+
+emitter timer_0 : PeriodicTimer = { period = { tv_sec = 0 : u32, tv_usec = 10000 : u32 } : TimeVal } : PeriodicTimer;
+
+#[priority(10)]
+task reader : CClockReader = {
+    timer <- timer_0, sys <-> system_entry, scn <-> test_scenario, count = 0 : u32, last = 1000 : u32, seconds = 0 : u32
+};

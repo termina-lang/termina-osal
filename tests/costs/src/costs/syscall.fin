@@ -1,0 +1,28 @@
+// Reader of the clock of the system, for the test of the cost of its system call
+
+task class CClockReader {
+
+    timer : sink TimeVal triggers read;
+    sys : access SystemAPI;
+    scn : access TestScenario;
+
+    count : u32;
+    // Number of the activation that ends the test, which no activation has when it is 0
+    last : u32;
+    // Seconds of the latest time read
+    seconds : u32;
+
+    action read(&priv self, _now : TimeVal) {
+        var now : TimeVal;
+        self->sys.clock_get_uptime(&out now);
+        if (now.tv_sec > self->seconds) {
+            self->seconds = now.tv_sec;
+        }
+        self->count = (self->count + 1 : u32) % 1000000 : u32;
+        if (self->count == self->last) {
+            self->scn.finish();
+        }
+        return;
+    }
+
+};

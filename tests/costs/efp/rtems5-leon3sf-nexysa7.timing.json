@@ -62,6 +62,11 @@
             "origin": "manual",
             "note": "estimate"
         },
+        "syscall-clock_get_uptime": {
+            "worst": 5.0e-5,
+            "origin": "manual",
+            "note": "estimate"
+        },
         "tick": {
             "worst": 1.0e-5,
             "origin": "manual",
